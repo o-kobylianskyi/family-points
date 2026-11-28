@@ -8,7 +8,7 @@ import { inspectPendingRewardPurchase } from '../src/utils/rewardPurchaseReconci
 // All tests stay offline and never call real localhost or workspace data.
 const source = readFileSync(new URL('../src/api/rewardApi.js', import.meta.url), 'utf8')
   .replace("import { apiRequest } from './client'", "const apiRequest = (...args) => globalThis.__rewardReceiptTestApiRequest(...args)")
-const { getRewardPurchaseOperationReceipt } = await import(
+const { getRewardPurchaseOperationReceipt, getRewardPurchaseHistory } = await import(
   'data:text/javascript;base64,' + Buffer.from(source).toString('base64')
 )
 
@@ -147,4 +147,40 @@ test('receipt status progression is read-only and never invents a fresh purchase
     assert.equal(records.get(intent.scope), before)
   }
   assert.equal(getCount, states.length)
+})
+
+test('history GET preserves HTTP status, code and request ID without retry', async () => {
+  const requestId = '00000000-0000-4000-8000-000000000001'
+  for (const [status, code] of [[401,'AUTH_REQUIRED'],[403,'ACCESS_DENIED'],[409,'INSUFFICIENT_POINTS'],[500,'INTERNAL_SERVER_ERROR'],[503,'AUTH_SERVICE_UNAVAILABLE']]) {
+    let calls = 0
+    globalThis.__rewardReceiptTestApiRequest = async (path, options) => {
+      calls++
+      assert.match(path, /rewards\/history/)
+      assert.equal(options.cache, 'no-store')
+      return {ok:false,status,json:async()=>({status:401,code,requestId,message:'Synthetic backend detail'})}
+    }
+    await assert.rejects(getRewardPurchaseHistory('fake',13), error => {
+      assert.equal(error.status,status)
+      assert.equal(error.code,code)
+      assert.equal(error.requestId,requestId)
+      assert.equal(error.message,status >= 500 ? 'Failed to load reward purchase history' : 'Synthetic backend detail')
+      return true
+    })
+    assert.equal(calls,1)
+  }
+})
+
+test('legacy or non-JSON history failures preserve status and validated header correlation', async () => {
+  const requestId = '00000000-0000-4000-8000-000000000002'
+  globalThis.__rewardReceiptTestApiRequest = async () => ({
+    ok:false,status:409,headers:new Headers({'X-Request-Id':requestId}),
+    json:async()=>{throw Error('not JSON')}
+  })
+  await assert.rejects(getRewardPurchaseHistory('fake',13), error => {
+    assert.equal(error.status,409)
+    assert.equal(error.code,null)
+    assert.equal(error.requestId,requestId)
+    assert.equal(error.message,'Failed to load reward purchase history')
+    return true
+  })
 })
