@@ -58,4 +58,15 @@ class SecurityCorsTest {
                 .processRequest(source.getCorsConfiguration(request), request, response)).isFalse();
         assertThat(response.getStatus()).isEqualTo(403);
     }
+
+    @Test
+    void correlationHeaderIsExposedToAllowedBrowserOrigin() throws Exception {
+        var request = new MockHttpServletRequest("GET", "/workspaces/7/rewards/history");
+        request.addHeader("Origin", "http://localhost:5173");
+        var response = new org.springframework.mock.web.MockHttpServletResponse();
+        assertThat(new org.springframework.web.cors.DefaultCorsProcessor()
+                .processRequest(source.getCorsConfiguration(request), request, response)).isTrue();
+        assertThat(response.getHeader("Access-Control-Expose-Headers"))
+                .containsIgnoringCase("X-Request-Id");
+    }
 }
