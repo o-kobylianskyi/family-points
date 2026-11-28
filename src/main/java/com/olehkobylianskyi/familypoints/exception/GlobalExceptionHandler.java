@@ -146,19 +146,5 @@ public class GlobalExceptionHandler {
         return reason != null && reason.matches("[A-Z][A-Z0-9_]{2,79}") ? reason : fallback;
     }
 
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> handleUnexpected(Exception exception) {
-        String id = requestId();
-        org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class).error(
-                "Unhandled API fault requestId={} type={}", id,
-                exception.getClass().getSimpleName());
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("status", 500);
-        body.put("error", "Internal Server Error");
-        body.put("code", "INTERNAL_ERROR");
-        body.put("message", "The request could not be completed");
-        body.put("requestId", id);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
-    }
+
 }
