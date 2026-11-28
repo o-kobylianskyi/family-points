@@ -56,8 +56,16 @@ public final class WorkspaceIsolationFilter extends OncePerRequestFilter {
                             "Service Unavailable", "AUTH_SERVICE_UNAVAILABLE",
                             "Authentication service is temporarily unavailable");
                     return;
-                } catch (NumberFormatException | IllegalStateException
-                         | org.springframework.web.server.ResponseStatusException exception) {
+                } catch (org.springframework.web.server.ResponseStatusException exception) {
+                    if (exception.getStatusCode().is5xxServerError()) {
+                        SecurityErrorResponse.write(request, response,
+                                HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+                                "Service Unavailable", "AUTH_SERVICE_UNAVAILABLE",
+                                "Authentication service is temporarily unavailable");
+                        return;
+                    }
+                    allowed = false;
+                } catch (NumberFormatException | IllegalStateException exception) {
                     allowed = false;
                 }
                 if (!allowed) {
