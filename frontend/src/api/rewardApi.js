@@ -1,17 +1,23 @@
 import { apiRequest } from './client'
 
+// Preserve the actual HTTP status and safe diagnostic fields from the API envelope.
+// Never infer authentication failure from a business or infrastructure error.
 async function handleResponse(response, fallbackMessage) {
   if (!response.ok) {
-    let message = response.status === 409
-      ? 'Нагороду вже отримано. Зачекайте перед повторним отриманням.'
-      : fallbackMessage
-    try {
-      const error = await response.json()
-      if (error.message) message = error.message
-    } catch {
-      // Backend did not return JSON.
-    }
-    throw new Error(message)
+    let body
+    try { body = await response.json() } catch { /* Legacy/non-JSON response. */ }
+    const status = response.status
+    const code = typeof body?.code === 'string' && /^[A-Z][A-Z0-9_]{0,79}$/.test(body.code) ? body.code : null
+    const validId = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+    const headerId = response.headers?.get('X-Request-Id')
+    const requestId = validId(body?.requestId) ? body.requestId : validId(headerId) ? headerId : null
+    const message = status < 500 && typeof body?.message === 'string' && body.message.trim()
+      ? body.message : fallbackMessage
+    const error = new Error(message)
+    error.status = status
+    error.code = code
+    error.requestId = requestId
+    throw error
   }
   return response.status === 204 ? null : response.json()
 }
