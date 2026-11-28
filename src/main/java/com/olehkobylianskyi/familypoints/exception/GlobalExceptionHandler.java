@@ -19,6 +19,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, Object>> handleResponseStatus(ResponseStatusException exception) {
+        if (exception.getStatusCode().is5xxServerError()) {
+            return safeServerFailure(exception.getStatusCode(), exception);
+        }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("requestId", requestId());
@@ -132,6 +135,31 @@ public class GlobalExceptionHandler {
         body.put("error", "Bad Request");
         body.put("message", exception.getMessage());
         return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler(org.springframework.dao.DataAccessException.class)
+    public ResponseEntity<Map<String, Object>> handleDatabaseFailure(
+            org.springframework.dao.DataAccessException exception) {
+        return safeServerFailure(HttpStatus.INTERNAL_SERVER_ERROR, exception);
+    }
+
+    private ResponseEntity<Map<String, Object>> safeServerFailure(
+            org.springframework.http.HttpStatusCode status, Exception exception) {
+        String id = requestId();
+        org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class)
+                .error("API server failure requestId={} status={} class={}",
+                        id, status.value(), exception.getClass().getSimpleName());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", LocalDateTime.now());
+        body.put("requestId", id);
+        body.put("status", status.value());
+        body.put("code", status.value() == 503 ? "SERVICE_UNAVAILABLE" : "INTERNAL_SERVER_ERROR");
+        body.put("error", "Server Error");
+        body.put("message", "The server could not complete the request");
+        return ResponseEntity.status(status)
+                .header("X-Request-Id", id)
+                .header("Cache-Control", "no-store")
+                .body(body);
     }
 
     private static String requestId() {
