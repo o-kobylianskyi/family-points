@@ -33,4 +33,32 @@ class GlobalExceptionHandlerStatusTest {
         assertEquals("RESOURCE_NOT_FOUND",response.getBody().get("code"));
         assertEquals("Reward missing",response.getBody().get("message"));
     }
+
+    @Test void explicitServiceFailurePreserves503AndHidesInternalReason() {
+        var response = new GlobalExceptionHandler().handleResponseStatus(
+                new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "private infrastructure detail"));
+        assertEquals(503, response.getStatusCode().value());
+        assertEquals("SERVICE_UNAVAILABLE", response.getBody().get("code"));
+        assertFalse(response.getBody().toString().contains("private infrastructure detail"));
+        assertEquals(response.getBody().get("requestId"), response.getHeaders().getFirst("X-Request-Id"));
+        assertEquals("no-store", response.getHeaders().getFirst("Cache-Control"));
+    }
+
+    @Test void databaseFailureReturnsSafe500WithCorrelationId() {
+        var response = new GlobalExceptionHandler().handleDatabaseFailure(
+                new org.springframework.dao.DataAccessResourceFailureException("private database detail"));
+        assertEquals(500, response.getStatusCode().value());
+        assertEquals("INTERNAL_SERVER_ERROR", response.getBody().get("code"));
+        assertFalse(response.getBody().toString().contains("private database detail"));
+        assertNotNull(response.getBody().get("requestId"));
+        assertEquals(response.getBody().get("requestId"), response.getHeaders().getFirst("X-Request-Id"));
+    }
+
+    @Test void forbiddenAndNotFoundPreserveOriginalStatus() {
+        var handler = new GlobalExceptionHandler();
+        assertEquals(403, handler.handleResponseStatus(
+                new ResponseStatusException(HttpStatus.FORBIDDEN)).getStatusCode().value());
+        assertEquals(404, handler.handleResponseStatus(
+                new ResponseStatusException(HttpStatus.NOT_FOUND)).getStatusCode().value());
+    }
 }
