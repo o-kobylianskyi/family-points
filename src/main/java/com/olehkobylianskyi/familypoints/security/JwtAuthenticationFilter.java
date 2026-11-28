@@ -76,7 +76,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 UserDetails userDetails =
                         userDetailsService.loadUserByUsername(username);
 
-                if (jwtService.isTokenValid(token, userDetails)) {
+                if (!jwtService.isTokenValid(token, userDetails)) {
+                    request.setAttribute(SecurityErrorResponse.AUTH_FAILURE_ATTRIBUTE,
+                            "AUTH_INVALID_CREDENTIALS");
+                } else {
                     Long selectedWorkspaceId = jwtService.extractWorkspaceId(token);
                     UsernamePasswordAuthenticationToken authentication;
 
@@ -106,14 +109,40 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
 
-        } catch (Exception exception) {
-            log.warn(
-                    "JWT rejected for {} {}: {}: {}",
-                    request.getMethod(),
-                    request.getRequestURI(),
-                    exception.getClass().getSimpleName(),
-                    exception.getMessage()
-            );
+        } catch (org.springframework.web.server.ResponseStatusException exception) {
+            SecurityContextHolder.clearContext();
+            request.setAttribute(SecurityErrorResponse.AUTH_FAILURE_ATTRIBUTE,
+                    "AUTH_SESSION_INVALID");
+            log.warn("JWT session rejected requestId={} reason=WORKSPACE_SESSION_DENIED",
+                    SecurityErrorResponse.correlationId(request));
+        } catch (org.springframework.dao.DataAccessException exception) {
+            SecurityContextHolder.clearContext();
+            log.error("JWT authentication database failure requestId={} class={}",
+                    SecurityErrorResponse.correlationId(request),
+                    exception.getClass().getSimpleName());
+            SecurityErrorResponse.write(request, response,
+                    HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+                    "Service Unavailable", "AUTH_SERVICE_UNAVAILABLE",
+                    "Authentication service is temporarily unavailable");
+            return;
+        } catch (org.springframework.security.core.AuthenticationException
+                 | io.jsonwebtoken.JwtException | IllegalArgumentException exception) {
+            SecurityContextHolder.clearContext();
+            request.setAttribute(SecurityErrorResponse.AUTH_FAILURE_ATTRIBUTE,
+                    "AUTH_INVALID_CREDENTIALS");
+            log.warn("JWT credentials rejected requestId={} class={}",
+                    SecurityErrorResponse.correlationId(request),
+                    exception.getClass().getSimpleName());
+        } catch (RuntimeException exception) {
+            SecurityContextHolder.clearContext();
+            log.error("JWT internal authentication failure requestId={} class={}",
+                    SecurityErrorResponse.correlationId(request),
+                    exception.getClass().getSimpleName());
+            SecurityErrorResponse.write(request, response,
+                    HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+                    "Service Unavailable", "AUTH_SERVICE_UNAVAILABLE",
+                    "Authentication service is temporarily unavailable");
+            return;
         }
 
         filterChain.doFilter(request, response);
