@@ -10,6 +10,23 @@ const wording = {
   de: {heading:'Belohnungskäufe',scope:'Käufe sind kein Nachweis für Übergabe oder Nutzung.',all:'Alle Mitglieder',member:'Mitglied',status:'Status',any:'Alle Status',from:'Von',to:'Bis',apply:'Anwenden',reset:'Zurücksetzen',loading:'Verlauf wird geladen…',empty:'Keine Käufe für diese Filter.',more:'Mehr laden',retry:'Erneut laden',error:'Verlauf konnte nicht geladen werden. Verbindung prüfen.',purchased:'Gekauft',resolved:'Aktualisiert',duration:'Dauer',minutes:'Min.',pending:'Genehmigung ausstehend',ready:'Bereit',redeemed:'Eingelöst',cancelled:'Storniert',unknown:'Serverstatus'},
   en: {heading:'Reward purchase history',scope:'Purchase records do not confirm delivery or use.',all:'All members',member:'Member',status:'Status',any:'All statuses',from:'From',to:'To',apply:'Apply',reset:'Reset',loading:'Loading history…',empty:'No purchases match these filters.',more:'Load more',retry:'Retry',error:'Could not load history. Check the connection.',purchased:'Purchased',resolved:'Updated',duration:'Duration',minutes:'min',pending:'Pending approval',ready:'Ready',redeemed:'Redeemed',cancelled:'Cancelled',unknown:'Server status'}
 }
+const historyErrorMessage = (error, language) => {
+  const locale = ['uk', 'ru', 'de', 'en'].includes(language) ? language : 'en'
+  const messages = {
+    uk: { auth:'Сеанс недійсний або завершився. Увійдіть повторно.', denied:'Немає доступу до історії нагород.', missing:'Історію нагород не знайдено на сервері.', server:'Помилка сервера. Спробуйте пізніше.', network:'Немає з’єднання із сервером.' },
+    ru: { auth:'Сеанс недействителен или завершился. Войдите снова.', denied:'Нет доступа к истории наград.', missing:'История наград не найдена на сервере.', server:'Ошибка сервера. Попробуйте позже.', network:'Нет соединения с сервером.' },
+    de: { auth:'Die Sitzung ist ungültig oder abgelaufen. Bitte erneut anmelden.', denied:'Kein Zugriff auf den Belohnungsverlauf.', missing:'Belohnungsverlauf auf dem Server nicht gefunden.', server:'Serverfehler. Bitte später erneut versuchen.', network:'Keine Verbindung zum Server.' },
+    en: { auth:'Your session is invalid or expired. Please sign in again.', denied:'Access to reward history is denied.', missing:'Reward history was not found on the server.', server:'Server error. Please try again later.', network:'Could not connect to the server.' }
+  }
+  const text = messages[locale]
+  if (error?.status === 401) return text.auth
+  if (error?.status === 403) return text.denied
+  if (error?.status === 404) return text.missing
+  if (error?.status >= 500) return text.server
+  if (!error?.status && (error instanceof TypeError || /network|fetch failed/i.test(error?.message || ''))) return text.network
+  return typeof error?.message === 'string' && error.message ? error.message : text.server
+}
+
 const statuses = PURCHASE_STATUSES
 const statusLabels = {PENDING_APPROVAL:'pending', READY:'ready', REDEEMED:'redeemed', CANCELLED:'cancelled'}
 const dateTime = (value, language) => {
@@ -65,23 +82,29 @@ export default function RewardPurchaseHistory({workspaceId, memberId, accountId,
     busy.current = false
     const observedKey = identityKey
     const id = ++requestId.current
+    setError(''); setItems([]); setCursor(null); setHasMore(false); setLoading(true)
     busy.current = true
     const options = { limit:25 }
     if (canManage && applied.memberId) options.memberId = applied.memberId
     if (applied.status) options.status = applied.status
     if (applied.from) options.from = applied.from + 'T00:00:00'
     if (applied.to) options.to = applied.to + 'T23:59:59'
+    if (!/^\d+$/.test(String(workspaceId))) {
+      setError(historyErrorMessage({ status: 404 }, language))
+      setLoading(false); busy.current = false
+      return
+    }
     getRewardPurchaseHistory(getAccessToken(), workspaceId, options)
       .then(result => {
         if (id !== requestId.current || identityRef.current !== observedKey) return
         verifyRewardHistoryMemberScope(validateRewardHistoryPage(result), {canManage, currentMemberId:memberId, selectedMemberId:applied.memberId})
         setItems(result.items); setCursor(result.nextCursor); setHasMore(result.hasMore)
       })
-      .catch(() => { if (id === requestId.current && identityRef.current === observedKey) setError(words.error) })
+      .catch(failure => { if (id === requestId.current && identityRef.current === observedKey) setError(historyErrorMessage(failure, language)) })
       .finally(() => {
         if (id === requestId.current && identityRef.current === observedKey) { setLoading(false); busy.current = false }
       })
-  }, [identityKey, generation, canManage, applied.memberId, applied.status, applied.from, applied.to, getAccessToken, workspaceId, memberId, words.error])
+  }, [identityKey, generation, canManage, applied.memberId, applied.status, applied.from, applied.to, getAccessToken, workspaceId, memberId, language])
 
   const loadMore = async () => {
     if (busy.current || !hasMore || !cursor) return
@@ -98,8 +121,8 @@ export default function RewardPurchaseHistory({workspaceId, memberId, accountId,
       verifyRewardHistoryMemberScope(validateRewardHistoryPage(result), {canManage, currentMemberId:memberId, selectedMemberId:applied.memberId})
       setItems(current => appendRewardHistory(current, result.items))
       setCursor(result.nextCursor); setHasMore(result.hasMore)
-    } catch {
-      if (id === requestId.current && identityRef.current === observedKey) setError(words.error)
+    } catch (failure) {
+      if (id === requestId.current && identityRef.current === observedKey) setError(historyErrorMessage(failure, language))
     } finally {
       if (id === requestId.current && identityRef.current === observedKey) {busy.current = false;setLoading(false)}
     }
