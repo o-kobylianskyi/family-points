@@ -49,6 +49,11 @@ public final class WorkspaceDataEpochFilter extends OncePerRequestFilter {
         try {
             current=db.queryForObject(
                     "SELECT data_epoch FROM families WHERE id=?",Long.class,workspace);
+        } catch (org.springframework.dao.EmptyResultDataAccessException exception) {
+            SecurityErrorResponse.write(request,response,
+                    HttpServletResponse.SC_NOT_FOUND, "Not Found",
+                    "WORKSPACE_NOT_FOUND", "Workspace not found");
+            return;
         } catch (org.springframework.dao.DataAccessException exception) {
             SecurityErrorResponse.write(request,response,
                     HttpServletResponse.SC_SERVICE_UNAVAILABLE, "Service Unavailable",
