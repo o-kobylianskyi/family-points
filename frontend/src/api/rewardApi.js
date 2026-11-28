@@ -1,17 +1,23 @@
 import { apiRequest } from './client'
 
+// Preserve the actual HTTP status and safe diagnostic fields from the API envelope.
+// Never infer authentication failure from a business or infrastructure error.
 async function handleResponse(response, fallbackMessage) {
   if (!response.ok) {
-    let message = response.status === 409
-      ? 'Нагороду вже отримано. Зачекайте перед повторним отриманням.'
-      : fallbackMessage
-    try {
-      const error = await response.json()
-      if (error.message) message = error.message
-    } catch {
-      // Backend did not return JSON.
-    }
-    throw new Error(message)
+    let body
+    try { body = await response.json() } catch { /* Legacy/non-JSON response. */ }
+    const status = response.status
+    const code = typeof body?.code === 'string' && /^[A-Z][A-Z0-9_]{0,79}$/.test(body.code) ? body.code : null
+    const validId = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+    const headerId = response.headers?.get('X-Request-Id')
+    const requestId = validId(body?.requestId) ? body.requestId : validId(headerId) ? headerId : null
+    const message = status < 500 && typeof body?.message === 'string' && body.message.trim()
+      ? body.message : fallbackMessage
+    const error = new Error(message)
+    error.status = status
+    error.code = code
+    error.requestId = requestId
+    throw error
   }
   return response.status === 204 ? null : response.json()
 }
@@ -142,4 +148,38 @@ export async function getRewardPurchaseHistory(token, workspaceId, filters = {})
     { token, cache: 'no-store' }
   )
   return handleResponse(response, 'Failed to load reward purchase history')
+}
+
+ 
+// The server purchase owns both ledger debit and reward history. No automatic retry:
+// existing purchase endpoint has no verified idempotent receipt for unknown responses.
+export async function purchaseRewardForMember(token, workspaceId, rewardId, memberId) {
+  const response = await apiRequest(
+    `/workspaces/${workspaceId}/rewards/${rewardId}/purchase-for-member/${memberId}`,
+    { token, method: 'POST' }
+  )
+  return handleResponse(response, 'Failed to purchase reward for member')
+}
+
+// Read-only PR57 receipt lookup; the caller must validate the returned body
+// against the persisted original operation before claiming any purchase.
+// 404, 401 and 409 are NOT permission to resubmit a purchase.
+const PURCHASE_RECEIPT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+export async function getRewardPurchaseOperationReceipt(token, workspaceId, operationId) {
+  // Never allow a corrupt or foreign journal field to become a URL segment.
+  // Canonical lowercase UUID matches crypto.randomUUID() and the persisted intent.
+  if (typeof token !== 'string' || token.trim() === '' ||
+      !Number.isSafeInteger(Number(workspaceId)) || Number(workspaceId) <= 0 ||
+      !PURCHASE_RECEIPT_UUID.test(String(operationId))) {
+    throw new Error('REWARD_PURCHASE_RECEIPT_REQUEST_INVALID')
+  }
+  const response = await apiRequest(
+    `/workspaces/${workspaceId}/rewards/purchases/receipts/${operationId}`,
+    { token, method: 'GET', cache: 'no-store' }
+  )
+  return {
+    status: response.status,
+    body: response.status === 200 ? await response.json() : null,
+  }
 }

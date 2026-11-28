@@ -10,6 +10,21 @@ const wording = {
   de: {heading:'Belohnungskäufe',scope:'Käufe sind kein Nachweis für Übergabe oder Nutzung.',all:'Alle Mitglieder',member:'Mitglied',status:'Status',any:'Alle Status',from:'Von',to:'Bis',apply:'Anwenden',reset:'Zurücksetzen',loading:'Verlauf wird geladen…',empty:'Keine Käufe für diese Filter.',more:'Mehr laden',retry:'Erneut laden',error:'Verlauf konnte nicht geladen werden. Verbindung prüfen.',purchased:'Gekauft',resolved:'Aktualisiert',duration:'Dauer',minutes:'Min.',pending:'Genehmigung ausstehend',ready:'Bereit',redeemed:'Eingelöst',cancelled:'Storniert',unknown:'Serverstatus'},
   en: {heading:'Reward purchase history',scope:'Purchase records do not confirm delivery or use.',all:'All members',member:'Member',status:'Status',any:'All statuses',from:'From',to:'To',apply:'Apply',reset:'Reset',loading:'Loading history…',empty:'No purchases match these filters.',more:'Load more',retry:'Retry',error:'Could not load history. Check the connection.',purchased:'Purchased',resolved:'Updated',duration:'Duration',minutes:'min',pending:'Pending approval',ready:'Ready',redeemed:'Redeemed',cancelled:'Cancelled',unknown:'Server status'}
 }
+// Show only bounded diagnostic metadata, never raw credentials or server stack traces.
+const errorDetails = (error, language, fallback) => {
+  const status = error?.status
+  if (!Number.isInteger(status) || status < 400 || status > 599) return fallback
+  const messages = {
+    uk: {401:'Потрібна повторна авторизація.',403:'Недостатньо прав доступу.',409:'Конфлікт операції.',500:'Помилка сервера.',503:'Сервіс тимчасово недоступний.'},
+    ru: {401:'Требуется повторная авторизация.',403:'Недостаточно прав доступа.',409:'Конфликт операции.',500:'Ошибка сервера.',503:'Сервис временно недоступен.'},
+    de: {401:'Bitte erneut anmelden.',403:'Keine Zugriffsberechtigung.',409:'Vorgangskonflikt.',500:'Serverfehler.',503:'Dienst vorübergehend nicht verfügbar.'},
+    en: {401:'Sign in again.',403:'Access denied.',409:'Operation conflict.',500:'Server error.',503:'Service temporarily unavailable.'}
+  }
+  const code = typeof error.code === 'string' && /^[A-Z][A-Z0-9_]{0,79}$/.test(error.code) ? error.code : null
+  const id = typeof error.requestId === 'string' && /^[0-9a-f-]{36}$/i.test(error.requestId) ? error.requestId : null
+  return [ (messages[language] || messages.en)[status] || fallback, 'HTTP ' + status, code, id && 'Request ID: ' + id ].filter(Boolean).join(' · ')
+}
+
 const statuses = PURCHASE_STATUSES
 const statusLabels = {PENDING_APPROVAL:'pending', READY:'ready', REDEEMED:'redeemed', CANCELLED:'cancelled'}
 const dateTime = (value, language) => {
@@ -77,11 +92,11 @@ export default function RewardPurchaseHistory({workspaceId, memberId, accountId,
         verifyRewardHistoryMemberScope(validateRewardHistoryPage(result), {canManage, currentMemberId:memberId, selectedMemberId:applied.memberId})
         setItems(result.items); setCursor(result.nextCursor); setHasMore(result.hasMore)
       })
-      .catch(() => { if (id === requestId.current && identityRef.current === observedKey) setError(words.error) })
+      .catch(error => { if (id === requestId.current && identityRef.current === observedKey) setError(errorDetails(error, language, words.error)) })
       .finally(() => {
         if (id === requestId.current && identityRef.current === observedKey) { setLoading(false); busy.current = false }
       })
-  }, [identityKey, generation, canManage, applied.memberId, applied.status, applied.from, applied.to, getAccessToken, workspaceId, memberId, words.error])
+  }, [identityKey, generation, canManage, applied.memberId, applied.status, applied.from, applied.to, getAccessToken, workspaceId, memberId, language, words.error])
 
   const loadMore = async () => {
     if (busy.current || !hasMore || !cursor) return
@@ -98,8 +113,8 @@ export default function RewardPurchaseHistory({workspaceId, memberId, accountId,
       verifyRewardHistoryMemberScope(validateRewardHistoryPage(result), {canManage, currentMemberId:memberId, selectedMemberId:applied.memberId})
       setItems(current => appendRewardHistory(current, result.items))
       setCursor(result.nextCursor); setHasMore(result.hasMore)
-    } catch {
-      if (id === requestId.current && identityRef.current === observedKey) setError(words.error)
+    } catch (error) {
+      if (id === requestId.current && identityRef.current === observedKey) setError(errorDetails(error, language, words.error))
     } finally {
       if (id === requestId.current && identityRef.current === observedKey) {busy.current = false;setLoading(false)}
     }
