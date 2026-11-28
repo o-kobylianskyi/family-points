@@ -99,8 +99,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         // The signed claim identifies a requested workspace, not authorization.
                         // Recheck membership on every request and use ONLY that workspace's rights.
                         if (accounts == null || workspaceSessions == null) {
-                            throw new org.springframework.security.authentication.BadCredentialsException(
-                                    "Scoped JWT authentication unavailable");
+                            throw new IllegalStateException("Scoped JWT authentication unavailable");
                         }
                         var account = accounts.findWithSecurityDataByUsername(username)
                                 .orElseThrow(() -> new org.springframework.security.core.userdetails.UsernameNotFoundException(
