@@ -14,7 +14,7 @@
 }
 ```
 
-`requestId` is generated server-side, not copied from an untrusted inbound header. Security filter/entrypoint replies additionally include `X-Request-Id` with the same value and `Cache-Control: no-store`. Existing business exception handlers retain their legacy `timestamp/status/error/message` plus `code/requestId`; do not assume all framework-generated 404/500 responses already use this shape.
+`requestId` is generated server-side, not copied from an untrusted inbound header. Security filter/entrypoint replies and handled controller 5xx replies additionally include `X-Request-Id` with the same value and `Cache-Control: no-store`. Existing business exception handlers retain their legacy `timestamp/status/error/message` plus `code/requestId`; do not assume all framework-generated 404/500 responses already use this shape.
 
 | HTTP | Machine code | Meaning and safe UX |
 | --- | --- | --- |
@@ -27,6 +27,8 @@
 | 409 | `WORKSPACE_DATA_EPOCH_REQUIRED` / `WORKSPACE_DATA_EPOCH_STALE` | Data-epoch fence of a mutation; retain original pending UUID and request |
 | 503 | `AUTH_SERVICE_UNAVAILABLE` | Auth account/session database/service failure; not a missing or expired credential and not safe to blind replay mutation |
 | 503 | `WORKSPACE_EPOCH_UNAVAILABLE` | Data epoch lookup unavailable; fail closed |
+| 500 | `INTERNAL_SERVER_ERROR` | Handled controller database failure or explicit server failure; show a safe message and correlation ID |
+| 503 | `SERVICE_UNAVAILABLE` | Explicit controller service outage; not a credential failure |
 | 409 | Domain machine code e.g. `REWARD_PURCHASE_OPERATION_CONFLICT` | Conflict remains distinct from 401 |
 | Other business statuses | `REQUEST_REJECTED` or dedicated domain code | Do not map all failures to generic network error |
 
@@ -34,9 +36,13 @@ Security responses intentionally do **not** echo raw JWT, exception messages, pa
 
 ## Concrete incident and diagnostic procedure
 
-Owner's Nov28 DEV browser observed `GET /workspaces/15/rewards/history?limit=25` with **HTTP 401** and old generic `Authentication is required`, while task creation works after laptop reboot. This establishes an authorization-layer failure at that endpoint but does **not** establish whether Authorization was omitted, expired, wrong workspace, frontend token rotation, DB state or version mismatch.
+Owner's Nov28 DEV browser observed `GET /workspaces/15/rewards/history?limit=25` with **HTTP 401** and old generic `Authentication is required`, while task creation works after laptop reboot. This establishes the observed HTTP response but does **not** establish whether Authorization was omitted, expired, wrong workspace, frontend token rotation, DB state, version mismatch or a secondary security rejection of an internal ERROR redispatch.
 
 The **only safe** next local evidence is: compare request header **presence only** (never token contents) for failing history GET versus one successful workspace GET within the same app session; capture HTTP status, `code`, `requestId`, sanitized backend log category and exact frontend/backend source SHA. Task activation original V48 UUID must remain preserved; do not re-submit POST to diagnose 401.
+
+## Error dispatch and browser correlation
+
+Internal servlet ERROR dispatch is permitted by the security authorization rule so an original failure can retain its HTTP status. Direct REQUEST access to `/error` remains subject to normal authentication. This does not assert a uniform JSON envelope for every container-generated error. `X-Request-Id` is exposed to allowed browser origins by CORS; clients should prefer the body ID and use the header when available. Scoped JWT wiring failures and workspace authorization service 5xx failures return `AUTH_SERVICE_UNAVAILABLE`, not invalid credentials or permission denial.
 
 ## Web/Android adoption
 
