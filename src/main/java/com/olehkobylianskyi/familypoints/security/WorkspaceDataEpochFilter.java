@@ -45,10 +45,20 @@ public final class WorkspaceDataEpochFilter extends OncePerRequestFilter {
         }
         long workspace=Long.parseLong(match.group(1));
         // The filter runs after JWT authentication and workspace isolation.
-        Long current=db.queryForObject(
-                "SELECT data_epoch FROM families WHERE id=?",Long.class,workspace);
+        Long current;
+        try {
+            current=db.queryForObject(
+                    "SELECT data_epoch FROM families WHERE id=?",Long.class,workspace);
+        } catch (org.springframework.dao.DataAccessException exception) {
+            SecurityErrorResponse.write(request,response,
+                    HttpServletResponse.SC_SERVICE_UNAVAILABLE, "Service Unavailable",
+                    "WORKSPACE_EPOCH_UNAVAILABLE", "Workspace data epoch could not be verified");
+            return;
+        }
         if (current==null) {
-            response.sendError(HttpServletResponse.SC_NOT_FOUND,"Workspace not found");
+            SecurityErrorResponse.write(request,response,
+                    HttpServletResponse.SC_NOT_FOUND, "Not Found",
+                    "WORKSPACE_NOT_FOUND", "Workspace not found");
             return;
         }
         String header=request.getHeader(HEADER);
@@ -62,11 +72,15 @@ public final class WorkspaceDataEpochFilter extends OncePerRequestFilter {
             provided=Long.parseLong(header);
             if (provided<0) throw new NumberFormatException("negative epoch");
         } catch (NumberFormatException exception) {
-            response.sendError(HttpServletResponse.SC_CONFLICT,"WORKSPACE_DATA_EPOCH_REQUIRED");
+            SecurityErrorResponse.write(request,response,
+                    HttpServletResponse.SC_CONFLICT, "Conflict",
+                    "WORKSPACE_DATA_EPOCH_REQUIRED", "Workspace data epoch is required");
             return;
         }
         if (provided!=current) {
-            response.sendError(HttpServletResponse.SC_CONFLICT,"WORKSPACE_DATA_EPOCH_STALE");
+            SecurityErrorResponse.write(request,response,
+                    HttpServletResponse.SC_CONFLICT, "Conflict",
+                    "WORKSPACE_DATA_EPOCH_STALE", "Workspace data epoch is stale");
             return;
         }
         chain.doFilter(request,response);
