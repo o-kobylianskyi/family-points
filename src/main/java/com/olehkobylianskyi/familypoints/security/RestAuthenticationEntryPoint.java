@@ -19,6 +19,12 @@ public class RestAuthenticationEntryPoint
             AuthenticationException authException
     ) throws IOException {
 
+        Object reason = request.getAttribute(SecurityErrorResponse.AUTH_FAILURE_ATTRIBUTE);
+        String classification = reason instanceof String text ? text : "AUTH_REQUIRED";
+        org.slf4j.LoggerFactory.getLogger(RestAuthenticationEntryPoint.class)
+                .warn("AUTH_401 requestId={} classification={} method={}",
+                        SecurityErrorResponse.correlationId(request), classification,
+                        request.getMethod());
         SecurityErrorResponse.requireAuthentication(request, response);
     }
 }
