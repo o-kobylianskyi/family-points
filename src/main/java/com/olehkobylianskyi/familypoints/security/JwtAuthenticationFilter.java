@@ -62,14 +62,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token =
                 authorizationHeader.substring(7);
+        if (token.isBlank()) {
+            request.setAttribute(SecurityErrorResponse.AUTH_FAILURE_ATTRIBUTE,
+                    "AUTH_INVALID_CREDENTIALS");
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         try {
 
             String username =
                     jwtService.extractUsername(token);
 
-            if (username != null
-                    && SecurityContextHolder
+            if (username == null || username.isBlank()) {
+                request.setAttribute(SecurityErrorResponse.AUTH_FAILURE_ATTRIBUTE,
+                        "AUTH_INVALID_CREDENTIALS");
+            } else if (SecurityContextHolder
                     .getContext()
                     .getAuthentication() == null) {
 
@@ -91,10 +99,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         // The signed claim identifies a requested workspace, not authorization.
                         // Recheck membership on every request and use ONLY that workspace's rights.
                         if (accounts == null || workspaceSessions == null) {
-                            throw new IllegalStateException("Scoped JWT authentication not configured");
+                            throw new org.springframework.security.authentication.BadCredentialsException(
+                                    "Scoped JWT authentication unavailable");
                         }
                         var account = accounts.findWithSecurityDataByUsername(username)
-                                .orElseThrow(() -> new IllegalStateException("Account not found"));
+                                .orElseThrow(() -> new org.springframework.security.core.userdetails.UsernameNotFoundException(
+                                        "Account not found"));
                         var session = workspaceSessions.requireSession(account, selectedWorkspaceId);
                         var authorities = session.permissions().stream()
                                 .map(permission -> new SimpleGrantedAuthority(permission.name()))
@@ -111,6 +121,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         } catch (org.springframework.web.server.ResponseStatusException exception) {
             SecurityContextHolder.clearContext();
+            if (exception.getStatusCode().is5xxServerError()) {
+                log.error("JWT workspace session unavailable requestId={} status={}",
+                        SecurityErrorResponse.correlationId(request), exception.getStatusCode().value());
+                SecurityErrorResponse.write(request, response,
+                        HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+                        "Service Unavailable", "AUTH_SERVICE_UNAVAILABLE",
+                        "Authentication service is temporarily unavailable");
+                return;
+            }
             request.setAttribute(SecurityErrorResponse.AUTH_FAILURE_ATTRIBUTE,
                     "AUTH_SESSION_INVALID");
             log.warn("JWT session rejected requestId={} reason=WORKSPACE_SESSION_DENIED",
