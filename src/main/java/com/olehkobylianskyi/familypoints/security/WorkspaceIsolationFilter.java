@@ -50,12 +50,28 @@ public final class WorkspaceIsolationFilter extends OncePerRequestFilter {
                 boolean allowed;
                 try {
                     allowed = currentUser.belongsToWorkspace(Long.parseLong(route.group(1)));
-                } catch (NumberFormatException | IllegalStateException | org.springframework.web.server.ResponseStatusException exception) {
+                } catch (org.springframework.dao.DataAccessException exception) {
+                    SecurityErrorResponse.write(request, response,
+                            HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+                            "Service Unavailable", "AUTH_SERVICE_UNAVAILABLE",
+                            "Authentication service is temporarily unavailable");
+                    return;
+                } catch (org.springframework.web.server.ResponseStatusException exception) {
+                    if (exception.getStatusCode().is5xxServerError()) {
+                        SecurityErrorResponse.write(request, response,
+                                HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+                                "Service Unavailable", "AUTH_SERVICE_UNAVAILABLE",
+                                "Authentication service is temporarily unavailable");
+                        return;
+                    }
+                    allowed = false;
+                } catch (NumberFormatException | IllegalStateException exception) {
                     allowed = false;
                 }
                 if (!allowed) {
-                    response.sendError(HttpServletResponse.SC_FORBIDDEN,
-                            "Workspace access denied");
+                    SecurityErrorResponse.write(request, response,
+                            HttpServletResponse.SC_FORBIDDEN, "Forbidden",
+                            "WORKSPACE_ACCESS_DENIED", "Workspace access denied");
                     return;
                 }
             }

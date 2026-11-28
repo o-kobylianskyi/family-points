@@ -37,7 +37,10 @@ class WorkspaceDataEpochFilterTest {
         assertEquals(200,call("POST",null,0).getStatus());
         verify(chain).doFilter(any(),any());
         clearInvocations(chain);
-        assertEquals(409,call("POST",null,1).getStatus());
+        var rejected=call("POST",null,1);
+        assertEquals(409,rejected.getStatus());
+        assertTrue(rejected.getContentAsString().contains("\"code\":\"WORKSPACE_DATA_EPOCH_REQUIRED\""));
+        assertNotNull(rejected.getHeader("X-Request-Id"));
         verifyNoInteractions(chain);
     }
 

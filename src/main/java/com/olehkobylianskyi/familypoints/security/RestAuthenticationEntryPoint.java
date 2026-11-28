@@ -19,16 +19,12 @@ public class RestAuthenticationEntryPoint
             AuthenticationException authException
     ) throws IOException {
 
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
-
-        response.getWriter().write("""
-                {
-                  "status": 401,
-                  "error": "Unauthorized",
-                  "message": "Authentication is required"
-                }
-                """);
+        Object reason = request.getAttribute(SecurityErrorResponse.AUTH_FAILURE_ATTRIBUTE);
+        String classification = reason instanceof String text ? text : "AUTH_REQUIRED";
+        org.slf4j.LoggerFactory.getLogger(RestAuthenticationEntryPoint.class)
+                .warn("AUTH_401 requestId={} classification={} method={}",
+                        SecurityErrorResponse.correlationId(request), classification,
+                        request.getMethod());
+        SecurityErrorResponse.requireAuthentication(request, response);
     }
 }
