@@ -89,7 +89,7 @@ export default function RewardPurchaseHistory({workspaceId, memberId, accountId,
     if (applied.status) options.status = applied.status
     if (applied.from) options.from = applied.from + 'T00:00:00'
     if (applied.to) options.to = applied.to + 'T23:59:59'
-    if (!/^\\d+$/.test(String(workspaceId))) {
+    if (!/^\d+$/.test(String(workspaceId))) {
       setError(historyErrorMessage({ status: 404 }, language))
       setLoading(false); busy.current = false
       return
