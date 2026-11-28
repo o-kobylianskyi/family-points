@@ -101,4 +101,38 @@ class SecurityErrorContractTest {
         assertFalse(response.getContentAsString().contains("private permission"));
         assertNotNull(response.getHeader("X-Request-Id"));
     }
+
+    @Test void missingScopedWiringIsServiceFailure() throws Exception {
+        var request = new MockHttpServletRequest("GET", "/workspaces/15/rewards/history");
+        request.addHeader("Authorization", "Bearer synthetic");
+        var response = new MockHttpServletResponse();
+        var user = User.withUsername("synthetic").password("none").roles("USER").build();
+        when(jwt.extractUsername("synthetic")).thenReturn("synthetic");
+        when(details.loadUserByUsername("synthetic")).thenReturn(user);
+        when(jwt.isTokenValid("synthetic", user)).thenReturn(true);
+        when(jwt.extractWorkspaceId("synthetic")).thenReturn(15L);
+        new JwtAuthenticationFilter(jwt, details).doFilter(request, response, chain);
+        assertEquals(503, response.getStatus());
+        assertTrue(response.getContentAsString().contains("\"code\":\"AUTH_SERVICE_UNAVAILABLE\""));
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verifyNoInteractions(chain);
+    }
+
+    @Test void workspaceServiceFailureIsNotPermissionDenial() throws Exception {
+        var request = new MockHttpServletRequest("GET", "/workspaces/15/rewards/history");
+        request.setServletPath("/workspaces/15/rewards/history");
+        var response = new MockHttpServletResponse();
+        var currentUser = mock(CurrentUserService.class);
+        SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        "synthetic", null, java.util.List.of()));
+        when(currentUser.belongsToWorkspace(15L)).thenThrow(
+                new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "private details"));
+        new WorkspaceIsolationFilter(currentUser).doFilter(request, response, chain);
+        assertEquals(503, response.getStatus());
+        assertTrue(response.getContentAsString().contains("\"code\":\"AUTH_SERVICE_UNAVAILABLE\""));
+        assertFalse(response.getContentAsString().contains("private details"));
+        assertNotNull(response.getHeader("X-Request-Id"));
+        verifyNoInteractions(chain);
+    }
 }
