@@ -44,6 +44,8 @@ class WorkspaceIsolationFilterTest {
         filter.doFilter(request("/workspaces/200/members/12/points/history"), response, chain);
 
         assertEquals(403, response.getStatus());
+        assertTrue(response.getContentAsString().contains("\"code\":\"WORKSPACE_ACCESS_DENIED\""));
+        assertNotNull(response.getHeader("X-Request-Id"));
         assertNull(chain.getRequest(), "The controller must not be reached");
         verify(currentUser).belongsToWorkspace(200L);
     }

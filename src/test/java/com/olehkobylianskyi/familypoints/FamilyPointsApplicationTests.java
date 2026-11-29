@@ -681,4 +681,29 @@ class FamilyPointsApplicationTests {
     void contextLoads() {
         // Spring starts, Flyway migrates V1..V29, and Hibernate validates the schema.
     }
+
+    @Test
+    void internalErrorRedispatchPreservesOriginalStatusWithoutBearer() throws Exception {
+        for (int originalStatus : java.util.List.of(404, 500, 503)) {
+            mockMvc.perform(get("/error")
+                            .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                            .with(request -> {
+                                request.setDispatcherType(jakarta.servlet.DispatcherType.ERROR);
+                                request.setAttribute(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE, originalStatus);
+                                request.setAttribute(jakarta.servlet.RequestDispatcher.ERROR_REQUEST_URI, "/synthetic-error");
+                                return request;
+                            }))
+                    .andExpect(status().is(originalStatus))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                            .jsonPath("$.status").value(originalStatus));
+        }
+    }
+
+    @Test
+    void directErrorRequestStillRequiresAuthentication() throws Exception {
+        mockMvc.perform(get("/error").accept(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.code").value("AUTH_REQUIRED"));
+    }
 }

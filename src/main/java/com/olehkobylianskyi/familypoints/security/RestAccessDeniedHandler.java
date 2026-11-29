@@ -19,16 +19,8 @@ public class RestAccessDeniedHandler
             AccessDeniedException accessDeniedException
     ) throws IOException {
 
-        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
-
-        response.getWriter().write("""
-                {
-                  "status": 403,
-                  "error": "Forbidden",
-                  "message": "You do not have permission to perform this operation"
-                }
-                """);
+        SecurityErrorResponse.write(request, response,
+                HttpServletResponse.SC_FORBIDDEN, "Forbidden", "ACCESS_DENIED",
+                "You do not have permission to perform this operation");
     }
 }
