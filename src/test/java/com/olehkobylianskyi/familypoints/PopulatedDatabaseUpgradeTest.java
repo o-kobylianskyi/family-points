@@ -33,6 +33,14 @@ class PopulatedDatabaseUpgradeTest {
         return config.load();
     }
 
+    private static Flyway flywayAt(String version) {
+        return Flyway.configure()
+                .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
+                .locations("classpath:db/migration")
+                .target(MigrationVersion.fromVersion(version))
+                .load();
+    }
+
     private static long insertReturningId(Connection connection, String query) throws Exception {
         try (Statement st = connection.createStatement();
              ResultSet rs = st.executeQuery(query + " RETURNING id")) {
@@ -55,6 +63,7 @@ class PopulatedDatabaseUpgradeTest {
         long familyId;
         long rewardId;
         long ledgerId;
+        long memberId;
         try (Connection db = DriverManager.getConnection(
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
             familyId = insertReturningId(db,
@@ -65,7 +74,7 @@ class PopulatedDatabaseUpgradeTest {
             long pointsId = insertReturningId(db,
                     "INSERT INTO point_types(family_id,active,sort_order,code,name) VALUES (" +
                             familyId + ",true,1,'POINTS','Points')");
-            long memberId = insertReturningId(db,
+            memberId = insertReturningId(db,
                     "INSERT INTO family_members(family_id,family_role_id,active,member_type,name) VALUES (" +
                             familyId + "," + roleId + ",true,'PARENT','Existing member')");
             ledgerId = insertReturningId(db,
@@ -77,8 +86,28 @@ class PopulatedDatabaseUpgradeTest {
                             "VALUES (" + familyId + ",'Existing reward'," + pointsId + ",20,true)");
         }
 
+        assertEquals(17, flywayAt("52").migrate().migrationsExecuted,
+                "V36 through V52 must run before inserting legacy task rows");
+
+        long midnightTaskId;
+        long midnightInstanceId;
+        try (Connection db = DriverManager.getConnection(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
+            midnightTaskId = insertReturningId(db,
+                    "INSERT INTO task_definitions(active,delegation_allowed,due_time,mandatory,start_date," +
+                            "assigned_member_id,created_at,family_id,updated_at,recurrence_type,assignment_policy," +
+                            "title,role_match_mode) VALUES (true,false,TIME '00:00',true,DATE '2026-12-27'," +
+                            memberId + ",now()," + familyId + ",now(),'ONCE','SINGLE_MEMBER'," +
+                            "'Midnight task','ANY')");
+            midnightInstanceId = insertReturningId(db,
+                    "INSERT INTO task_instances(due_time,mandatory,penalty_processed,reward_processed,scheduled_date," +
+                            "member_id,task_definition_id,status,title) VALUES (TIME '00:00',true,false,false," +
+                            "DATE '2026-12-27'," + memberId + "," + midnightTaskId +
+                            ",'PENDING','Midnight task')");
+        }
+
         var migrationResult = flyway(false).migrate();
-        assertEquals(18, migrationResult.migrationsExecuted, "V36 through V53 must run during upgrade");
+        assertTrue(migrationResult.migrationsExecuted >= 1, "V56 must execute during upgrade");
 
         try (Connection db = DriverManager.getConnection(
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
@@ -99,6 +128,14 @@ class PopulatedDatabaseUpgradeTest {
             assertEquals(1, scalar(db,
                     "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' " +
                     "AND table_name='reward_weekly_windows'"));
+            assertEquals(1, scalar(db,
+                    "SELECT count(*) FROM task_definitions WHERE id=" + midnightTaskId +
+                    " AND due_time=TIME '00:00' AND scheduled_start_time=TIME '00:00' " +
+                    "AND scheduled_end_time=TIME '01:00'"));
+            assertEquals(1, scalar(db,
+                    "SELECT count(*) FROM task_instances WHERE id=" + midnightInstanceId +
+                    " AND due_time=TIME '00:00' AND scheduled_start_time=TIME '00:00' " +
+                    "AND scheduled_end_time=TIME '01:00'"));
         }
         // A second migration must be a no-op, not recreate tables or corrupt legacy data.
         assertEquals(0, flyway(false).migrate().migrationsExecuted);

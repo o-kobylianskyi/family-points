@@ -19,36 +19,32 @@ public record TaskScheduleOccurrenceResponse(
         String title,
         String status,
         Integer rewardAmount,
-        Integer rewardReputationAmount
+        Integer rewardReputationAmount,
+        LocalTime scheduledEndTime,
+        LocalTime deadlineTime
 ) {
     public static TaskScheduleOccurrenceResponse planned(TaskDefinition definition, Long memberId, LocalDate date) {
-        return plannedSlot(definition, memberId, date, "default", definition.getDueTime());
+        return plannedSlot(definition, memberId, date, "default",
+                definition.getScheduledStartTime(), definition.getScheduledEndTime(), definition.getDueTime());
     }
 
-    public static TaskScheduleOccurrenceResponse plannedSlot(TaskDefinition definition, Long memberId, LocalDate date, String slotKey, LocalTime time) {
+    public static TaskScheduleOccurrenceResponse plannedSlot(TaskDefinition definition, Long memberId, LocalDate date,
+                                                               String slotKey, LocalTime startTime, LocalTime endTime,
+                                                               LocalTime deadlineTime) {
         return new TaskScheduleOccurrenceResponse(
                 definition.getId() + ":" + date + ":" + slotKey,
-                definition.getId(), null, memberId, date, time,
+                definition.getId(), null, memberId, date, startTime,
                 definition.getTitle(), "PLANNED", definition.getRewardAmount(),
-                definition.getRewardReputationAmount());
+                definition.getRewardReputationAmount(), endTime, deadlineTime);
     }
 
     public static TaskScheduleOccurrenceResponse existing(TaskInstance instance) {
-        // A default occurrence inherits the definition deadline. The instance stores a
-        // snapshot from generation time, so using it here would keep showing an old time
-        // after the task definition is edited. Explicit slots keep their own configured time.
-        boolean followsDefinition = "default".equals(instance.getSlotKey())
-                && (instance.getStatus() == com.olehkobylianskyi.familypoints.entity.TaskInstanceStatus.PENDING
-                || instance.getStatus() == com.olehkobylianskyi.familypoints.entity.TaskInstanceStatus.IN_PROGRESS
-                || instance.getStatus() == com.olehkobylianskyi.familypoints.entity.TaskInstanceStatus.PAUSED);
-        LocalTime scheduledTime = followsDefinition
-                ? instance.getTaskDefinition().getDueTime()
-                : instance.getDueTime();
         return new TaskScheduleOccurrenceResponse(
                 instance.getTaskDefinition().getId() + ":" + instance.getScheduledDate() + ":" + instance.getSlotKey(),
                 instance.getTaskDefinition().getId(), instance.getId(), instance.getMember().getId(),
-                instance.getScheduledDate(), scheduledTime,
+                instance.getScheduledDate(), instance.getScheduledStartTime(),
                 instance.getTitle(), instance.getStatus().name(),
-                instance.getRewardAmount(), instance.getRewardReputationAmount());
+                instance.getRewardAmount(), instance.getRewardReputationAmount(),
+                instance.getScheduledEndTime(), instance.getDueTime());
     }
 }

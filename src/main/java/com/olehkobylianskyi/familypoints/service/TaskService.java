@@ -122,6 +122,8 @@ public class TaskService {
             Integer rewardReputationAmount,
             Integer penaltyReputationAmount,
             LocalTime dueTime,
+            LocalTime scheduledStartTime,
+            LocalTime scheduledEndTime,
             java.util.List<LocalTime> initialSlotTimes
     ) {
         epochGuard.requireCurrentRequestEpoch(workspaceId);
@@ -150,10 +152,13 @@ public class TaskService {
         validateReputationAmount(penaltyReputationAmount, "Penalty reputation");
 
         // Legacy assignedMember remains populated only for SINGLE_MEMBER until shared/open TaskInstance lifecycle is enabled.
+        LocalTime[] schedule = resolveScheduleRange(scheduledStartTime, scheduledEndTime, mandatory, dueTime);
+        LocalTime effectiveDueTime = mandatory ? dueTime : null;
         TaskDefinition definition = new TaskDefinition(
                 workspace, policy == AssignmentPolicy.SINGLE_MEMBER ? assignedMember : null, title.trim(), description, mandatory,
                 recurrenceType, startDate, endDate, recurrenceDayOfWeek, recurrenceDayOfMonth,
-                rewardPointType, rewardAmount, penaltyPointType, penaltyAmount, dueTime);
+                rewardPointType, rewardAmount, penaltyPointType, penaltyAmount, effectiveDueTime);
+        definition.setScheduledInterval(schedule[0], schedule[1]);
 
         WorkspaceMember creator = currentUserService.getCurrentMember();
         if (!creator.getWorkspace().getId().equals(workspaceId))
@@ -215,8 +220,9 @@ public class TaskService {
                 throw new IllegalArgumentException("Slot times must be unique and non-null (max 12)");
             }
             for (int index = 0; index < initialSlotTimes.size(); index++) {
+                LocalTime slotStart = initialSlotTimes.get(index);
                 taskScheduleSlots.save(new TaskScheduleSlot(savedDefinition,
-                        "time_" + (index + 1), initialSlotTimes.get(index)));
+                        "time_" + (index + 1), slotStart, defaultEndTime(slotStart)));
             }
         } else if (policy == AssignmentPolicy.SINGLE_MEMBER) {
             taskGenerationService.generateForDefinition(savedDefinition, LocalDate.now());
@@ -277,7 +283,13 @@ public class TaskService {
         definition.setEndDate(request.getEndDate());
         definition.setRecurrenceDayOfWeek(request.getRecurrenceDayOfWeek());
         definition.setRecurrenceDayOfMonth(request.getRecurrenceDayOfMonth());
-        definition.setDueTime(request.getDueTime());
+        LocalTime requestedStart = request.getScheduledStartTime() == null
+                ? definition.getScheduledStartTime() : request.getScheduledStartTime();
+        LocalTime requestedEnd = request.getScheduledEndTime() == null
+                ? definition.getScheduledEndTime() : request.getScheduledEndTime();
+        LocalTime[] schedule = resolveScheduleRange(requestedStart, requestedEnd, request.isMandatory(), request.getDueTime());
+        definition.setDueTime(request.isMandatory() ? request.getDueTime() : null);
+        definition.setScheduledInterval(schedule[0], schedule[1]);
         definition.setRewardPointType(getOptionalPointType(workspaceId, request.getRewardPointTypeId()));
         definition.setRewardAmount(request.getRewardAmount());
         definition.setPenaltyPointType(getOptionalPointType(workspaceId, request.getPenaltyPointTypeId()));
@@ -587,14 +599,13 @@ public class TaskService {
         }
         var slot = taskScheduleSlots.findByTaskDefinitionIdAndSlotKeyAndEnabledTrue(definitionId, slotKey)
                 .orElseThrow(() -> new InvalidTaskStateException("Unknown scheduled slot"));
-        if (slot.getScheduledTime() == null
-                || java.time.LocalDateTime.now().isBefore(java.time.LocalDateTime.of(date, slot.getScheduledTime()))) {
+        if (java.time.LocalDateTime.now().isBefore(TaskDeadlineService.deadlineFor(date, definition.getDueTime()))) {
             throw new InvalidTaskStateException("Task occurrence is not overdue");
         }
         return taskInstanceRepository.findByTaskDefinitionIdAndScheduledDateAndSlotKey(definitionId, date, slotKey)
                 .orElseGet(() -> taskInstanceRepository.save(
                         new TaskInstance(definition, definition.getAssignedMember(), date)
-                                .withSlot(slotKey, slot.getScheduledTime())));
+                                .withSlot(slotKey, slot.getScheduledStartTime(), slot.getScheduledEndTime())));
     }
 
     @Transactional
@@ -621,16 +632,19 @@ public class TaskService {
         if ("default".equals(slotKey) && !taskScheduleSlots.findByTaskDefinitionIdOrderByScheduledTimeAscSlotKeyAsc(definitionId).isEmpty()) {
             throw new InvalidTaskStateException("Implicit default occurrence is disabled when explicit slots exist");
         }
-        java.time.LocalTime slotTime = definition.getDueTime();
+        LocalTime startTime = definition.getScheduledStartTime();
+        LocalTime endTime = definition.getScheduledEndTime();
         if (!"default".equals(slotKey)) {
             var slot = taskScheduleSlots.findByTaskDefinitionIdAndSlotKeyAndEnabledTrue(definitionId, slotKey)
                     .orElseThrow(() -> new InvalidTaskStateException("Unknown or disabled task schedule slot"));
-            slotTime = slot.getScheduledTime();
+            startTime = slot.getScheduledStartTime();
+            endTime = slot.getScheduledEndTime();
         }
-        final java.time.LocalTime dueTime = slotTime;
+        final LocalTime selectedStartTime = startTime;
+        final LocalTime selectedEndTime = endTime;
         TaskInstance instance = taskInstanceRepository.findByTaskDefinitionIdAndScheduledDateAndSlotKey(definitionId, date, slotKey)
                 .orElseGet(() -> taskInstanceRepository.save(
-                        new TaskInstance(definition, member, date).withSlot(slotKey, dueTime)));
+                        new TaskInstance(definition, member, date).withSlot(slotKey, selectedStartTime, selectedEndTime)));
         if (instance.getStatus() == TaskInstanceStatus.PENDING) {
             instance.start();
             taskAuditService.recordSystemEvent(definition, instance, TaskAuditEventType.INSTANCE_STARTED,
@@ -705,7 +719,8 @@ public class TaskService {
             } else {
                 for (var slot : slots) {
                     var occurrence = com.olehkobylianskyi.familypoints.dto.TaskScheduleOccurrenceResponse.plannedSlot(
-                            definition, memberId, date, slot.getSlotKey(), slot.getScheduledTime());
+                            definition, memberId, date, slot.getSlotKey(), slot.getScheduledStartTime(),
+                            slot.getScheduledEndTime(), definition.getDueTime());
                     occurrences.put(occurrence.occurrenceKey(), occurrence);
                 }
             }
@@ -926,16 +941,19 @@ public class TaskService {
         if ("default".equals(slotKey) && !taskScheduleSlots.findByTaskDefinitionIdOrderByScheduledTimeAscSlotKeyAsc(definitionId).isEmpty()) {
             throw new InvalidTaskStateException("Implicit default occurrence is disabled when explicit slots exist");
         }
-        java.time.LocalTime dueTime = definition.getDueTime();
+        LocalTime startTime = definition.getScheduledStartTime();
+        LocalTime endTime = definition.getScheduledEndTime();
         if (!"default".equals(slotKey)) {
             var slot = taskScheduleSlots.findByTaskDefinitionIdAndSlotKeyAndEnabledTrue(definitionId, slotKey)
                     .orElseThrow(() -> new InvalidTaskStateException("Unknown or disabled task slot"));
-            dueTime = slot.getScheduledTime();
+            startTime = slot.getScheduledStartTime();
+            endTime = slot.getScheduledEndTime();
         }
-        final java.time.LocalTime selectedDueTime = dueTime;
+        final LocalTime selectedStartTime = startTime;
+        final LocalTime selectedEndTime = endTime;
         TaskInstance instance = taskInstanceRepository.findByTaskDefinitionIdAndScheduledDateAndSlotKey(definitionId, date, slotKey)
                 .orElseGet(() -> taskInstanceRepository.save(
-                        new TaskInstance(definition, definition.getAssignedMember(), date).withSlot(slotKey, selectedDueTime)));
+                        new TaskInstance(definition, definition.getAssignedMember(), date).withSlot(slotKey, selectedStartTime, selectedEndTime)));
         if (instance.getStatus() == TaskInstanceStatus.COMPLETED) return instance;
         if (instance.getStatus() != TaskInstanceStatus.PENDING
                 && instance.getStatus() != TaskInstanceStatus.IN_PROGRESS) {
@@ -1569,7 +1587,8 @@ public class TaskService {
                     for (TaskScheduleSlot slot : configured) {
                         if (!slot.isEnabled()) continue;
                         var item = com.olehkobylianskyi.familypoints.dto.TaskScheduleOccurrenceResponse.plannedSlot(
-                                d, memberId, date, slot.getSlotKey(), slot.getScheduledTime());
+                                d, memberId, date, slot.getSlotKey(), slot.getScheduledStartTime(),
+                                slot.getScheduledEndTime(), d.getDueTime());
                         occurrences.put(item.occurrenceKey(), item);
                     }
                 }
@@ -1589,6 +1608,33 @@ public class TaskService {
                                 java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
                         .thenComparing(com.olehkobylianskyi.familypoints.dto.TaskScheduleOccurrenceResponse::occurrenceKey))
                 .toList();
+    }
+
+
+    private static LocalTime[] resolveScheduleRange(LocalTime start, LocalTime end,
+                                                      boolean mandatory, LocalTime dueTime) {
+        if (start == null && end == null) {
+            if (mandatory && dueTime != null) {
+                int deadlineMinute = dueTime.getHour() * 60 + dueTime.getMinute();
+                int startMinute = Math.max(0, deadlineMinute - 60);
+                start = LocalTime.of(startMinute / 60, startMinute % 60);
+                end = dueTime.isAfter(start) ? dueTime : defaultEndTime(start);
+            } else {
+                start = dueTime == null ? LocalTime.of(9, 0) : dueTime;
+                end = defaultEndTime(start);
+            }
+        } else if (start == null || end == null) {
+            throw new IllegalArgumentException("Task scheduled start and end times must be provided together");
+        }
+        if (!end.isAfter(start)) throw new IllegalArgumentException("Task scheduled end must be after start");
+        return new LocalTime[]{start, end};
+    }
+
+    private static LocalTime defaultEndTime(LocalTime start) {
+        if (start == null) return LocalTime.of(10, 0);
+        int startMinute = start.getHour() * 60 + start.getMinute();
+        int endMinute = Math.min(1439, startMinute + 60);
+        return LocalTime.of(endMinute / 60, endMinute % 60);
     }
 
 

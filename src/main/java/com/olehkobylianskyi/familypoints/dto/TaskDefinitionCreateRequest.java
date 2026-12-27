@@ -117,6 +117,9 @@ public class TaskDefinitionCreateRequest {
      */
     private LocalTime dueTime;
 
+    private LocalTime scheduledStartTime;
+    private LocalTime scheduledEndTime;
+
     @Size(max = 12)
     private java.util.List<@NotNull LocalTime> initialSlotTimes = new java.util.ArrayList<>();
 
@@ -282,4 +285,9 @@ public class TaskDefinitionCreateRequest {
     public void setDueTime(LocalTime dueTime) {
         this.dueTime = dueTime;
     }
+
+    public LocalTime getScheduledStartTime() { return scheduledStartTime; }
+    public void setScheduledStartTime(LocalTime value) { this.scheduledStartTime = value; }
+    public LocalTime getScheduledEndTime() { return scheduledEndTime; }
+    public void setScheduledEndTime(LocalTime value) { this.scheduledEndTime = value; }
 }

@@ -76,6 +76,8 @@ public class TaskController {
                         request.getRewardReputationAmount(),
                         request.getPenaltyReputationAmount(),
                         request.getDueTime(),
+                        request.getScheduledStartTime(),
+                        request.getScheduledEndTime(),
                         request.getInitialSlotTimes()
                 );
 

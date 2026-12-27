@@ -58,6 +58,12 @@ public class TaskInstance {
 
     private LocalTime dueTime;
 
+    @Column(name = "scheduled_start_time", nullable = false)
+    private LocalTime scheduledStartTime;
+
+    @Column(name = "scheduled_end_time", nullable = false)
+    private LocalTime scheduledEndTime;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "reward_point_type_id")
     private PointType rewardPointType;
@@ -120,6 +126,8 @@ public class TaskInstance {
         this.description = taskDefinition.getDescription();
         this.mandatory = taskDefinition.isMandatory();
         this.dueTime = taskDefinition.getDueTime();
+        this.scheduledStartTime = taskDefinition.getScheduledStartTime();
+        this.scheduledEndTime = taskDefinition.getScheduledEndTime();
 
         this.rewardPointType =
                 taskDefinition.getRewardPointType();
@@ -148,9 +156,22 @@ public class TaskInstance {
     public String getSlotKey() { return slotKey; }
 
     public TaskInstance withSlot(String slotKey, LocalTime slotTime) {
+        if (slotTime == null) {
+            if (slotKey == null || !slotKey.matches("[a-zA-Z0-9_-]{1,40}")) throw new IllegalArgumentException("Invalid slot key");
+            this.slotKey = slotKey;
+            return this;
+        }
+        LocalTime end = slotTime.plusMinutes(60);
+        if (end != null && !end.isBefore(slotTime)) return withSlot(slotKey, slotTime, end);
+        return withSlot(slotKey, slotTime, LocalTime.MAX);
+    }
+
+    public TaskInstance withSlot(String slotKey, LocalTime startTime, LocalTime endTime) {
         if (slotKey == null || !slotKey.matches("[a-zA-Z0-9_-]{1,40}")) throw new IllegalArgumentException("Invalid slot key");
+        if (startTime == null || endTime == null || !endTime.isAfter(startTime)) throw new IllegalArgumentException("Invalid task schedule interval");
         this.slotKey = slotKey;
-        this.dueTime = slotTime;
+        this.scheduledStartTime = startTime;
+        this.scheduledEndTime = endTime;
         return this;
     }
 
@@ -275,6 +296,9 @@ public class TaskInstance {
     public LocalTime getDueTime() {
         return dueTime;
     }
+
+    public LocalTime getScheduledStartTime() { return scheduledStartTime; }
+    public LocalTime getScheduledEndTime() { return scheduledEndTime; }
 
     public PointType getRewardPointType() {
         return rewardPointType;

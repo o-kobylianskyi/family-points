@@ -19,6 +19,8 @@ public class TaskInstanceResponse {
     private final String description;
     private final boolean mandatory;
     private final LocalTime dueTime;
+    private LocalTime scheduledStartTime;
+    private LocalTime scheduledEndTime;
 
     private final Long rewardPointTypeId;
     private final String rewardPointTypeCode;
@@ -159,6 +161,8 @@ public class TaskInstanceResponse {
                 instance.isPenaltyProcessed()
         );
         response.slotKey = instance.getSlotKey();
+        response.scheduledStartTime = instance.getScheduledStartTime();
+        response.scheduledEndTime = instance.getScheduledEndTime();
         return response;
     }
 
@@ -195,6 +199,9 @@ public class TaskInstanceResponse {
     public LocalTime getDueTime() {
         return dueTime;
     }
+
+    public LocalTime getScheduledStartTime() { return scheduledStartTime; }
+    public LocalTime getScheduledEndTime() { return scheduledEndTime; }
 
     public Long getRewardPointTypeId() {
         return rewardPointTypeId;
