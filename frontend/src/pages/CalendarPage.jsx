@@ -37,7 +37,7 @@ const timezoneChoices = [
 ]
 const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 const fromISO=s=>new Date(s+'T12:00:00')
-const validDateKey=s=>typeof s==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(s)&&iso(fromISO(s))===s
+const validDateKey=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(fromISO(s))===s
 const add=(s,n)=>{const d=fromISO(s);d.setDate(d.getDate()+n);return iso(d)}
 const monday=s=>{const d=fromISO(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)}
 const firstMonth=s=>s.slice(0,7)+'-01'
@@ -194,7 +194,7 @@ export default function CalendarPage(){
         <button type="button" className="fp-cal-hour-select" aria-pressed={selected} onClick={()=>{setSelectedHour(hour);setActionMenuHour(null)}}>{hourLabel(hour)}</button>
       </div>
       <div className="fp-cal-hour-content">
-        <div className="fp-cal-hour-events">{hourlyEvents.map((event,index)=><EventCard key={event.key||index} event={event} t={t}/>)}</div>
+        <div className="fp-cal-hour-events">{hourlyEvents.map((event,index)=><EventCard key={event.key||index} event={event} t={t} returnTo={calendarReturnTo}/>)}</div>
         {canCreateTasks&&selected&&<button type="button" className="fp-cal-add-hour" aria-label={t.addAtHour+' '+hourLabel(hour)} aria-expanded={actionOpen} onClick={event=>{event.stopPropagation();setTaskCreateError('');setActionMenuHour(current=>current===hour?null:hour)}}>＋</button>}
         {canCreateTasks&&actionOpen&&<div className="fp-cal-hour-actions" onClick={event=>event.stopPropagation()}>
           <button type="button" disabled={taskCreateBusy} onClick={()=>void createTaskForHour(hour)}>{taskCreateBusy?t.loading:t.addTask}</button>
@@ -256,7 +256,7 @@ export default function CalendarPage(){
             </div>
             return Array.from({length:segment.end-segment.start+1},(_,index)=>renderHourRow(segment.start+index,[],key,index===0))
           })}
-          {dayEvents.some(e=>!eventTime(e))&&<div className="fp-cal-untimed"><strong>{t.untimed}</strong>{dayEvents.filter(e=>!eventTime(e)).map((e,i)=><EventCard key={e.key||i} event={e} t={t}/>)}</div>}
+          {dayEvents.some(e=>!eventTime(e))&&<div className="fp-cal-untimed"><strong>{t.untimed}</strong>{dayEvents.filter(e=>!eventTime(e)).map((e,i)=><EventCard key={e.key||i} event={e} t={t} returnTo={calendarReturnTo}/>)}</div>}
         </div>}
         {!loading&&!error&&events.length===0&&view!=='day'&&<p className="fp-cal-empty">{t.noEvents}</p>}
         {loading&&<span className="fp-cal-loading" role="status">{t.loading}…</span>}
