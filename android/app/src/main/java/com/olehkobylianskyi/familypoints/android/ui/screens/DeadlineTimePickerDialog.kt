@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -25,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 private const val WHEEL_CYCLES = 3
@@ -111,6 +112,7 @@ private fun TimeWheel(
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = itemCount + selectedValue - 2
     )
+    val coroutineScope = rememberCoroutineScope()
     val flingBehavior = rememberSnapFlingBehavior(
         lazyListState = listState,
         snapPosition = SnapPosition.Center
@@ -170,6 +172,9 @@ private fun TimeWheel(
                             .height(itemHeight)
                             .clickable {
                                 onValueSelected(value)
+                                coroutineScope.launch {
+                                    listState.animateScrollToItem(index - 2)
+                                }
                             },
                         contentAlignment = Alignment.Center
                     ) {
