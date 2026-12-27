@@ -29,10 +29,10 @@ public interface RewardPurchaseRepository extends JpaRepository<RewardPurchase, 
             join p.member m
             where m.workspace.id = :workspaceId
               and (:memberId is null or m.id = :memberId)
-              and (:beforeTime is null or p.purchasedAt < :beforeTime
+              and (cast(:beforeTime as LocalDateTime) is null or p.purchasedAt < :beforeTime
                 or (p.purchasedAt = :beforeTime and p.id < :beforeId))
-              and (:fromTime is null or p.purchasedAt >= :fromTime)
-              and (:toTime is null or p.purchasedAt <= :toTime)
+              and (cast(:fromTime as LocalDateTime) is null or p.purchasedAt >= :fromTime)
+              and (cast(:toTime as LocalDateTime) is null or p.purchasedAt <= :toTime)
               and (:status is null or p.status = :status)
             order by p.purchasedAt desc, p.id desc
             """)
