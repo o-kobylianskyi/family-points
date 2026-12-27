@@ -60,6 +60,8 @@ import com.olehkobylianskyi.familypoints.android.data.PointsRepository
 import com.olehkobylianskyi.familypoints.android.data.RewardNegotiationRepository
 import com.olehkobylianskyi.familypoints.android.data.RewardsRepository
 import com.olehkobylianskyi.familypoints.android.data.TaskDetailsRepository
+import com.olehkobylianskyi.familypoints.android.data.TaskDefinitionResponse
+import com.olehkobylianskyi.familypoints.android.data.TaskParticipantResponse
 import com.olehkobylianskyi.familypoints.android.data.TasksRepository
 import com.olehkobylianskyi.familypoints.android.network.ApiClient
 import com.olehkobylianskyi.familypoints.android.network.ServerReachability
@@ -390,6 +392,8 @@ class MainActivity : ComponentActivity() {
                 var createTaskReturnDestination by remember { mutableStateOf(AppDestination.TASKS) }
                 var createTaskInitialDate by remember { mutableStateOf<String?>(null) }
                 var createTaskInitialDueTime by remember { mutableStateOf<String?>(null) }
+                var taskToEdit by remember { mutableStateOf<TaskDefinitionResponse?>(null) }
+                var taskParticipantsToEdit by remember { mutableStateOf<List<TaskParticipantResponse>>(emptyList()) }
 
                 var selectedTaskInstanceId by remember {
                     mutableStateOf<Long?>(null)
@@ -777,6 +781,15 @@ class MainActivity : ComponentActivity() {
                                     createTaskReturnDestination = AppDestination.TASK_DETAILS
                                     destination = AppDestination.CREATE_TASK
                                 },
+                                onEditTask = { task, participants ->
+                                    taskToEdit = task
+                                    taskParticipantsToEdit = participants
+                                    parentTaskDefinitionId = null
+                                    createTaskInitialDate = null
+                                    createTaskInitialDueTime = null
+                                    createTaskReturnDestination = AppDestination.TASK_DETAILS
+                                    destination = AppDestination.CREATE_TASK
+                                },
                                 onRequestReward = { instanceId ->
                                     selectedTaskInstanceId = instanceId
                                     destination =
@@ -795,6 +808,8 @@ class MainActivity : ComponentActivity() {
                             repository = createTaskRepository,
                             initialDate = if (parentTaskDefinitionId == null) createTaskInitialDate else null,
                             initialDueTime = if (parentTaskDefinitionId == null) createTaskInitialDueTime else null,
+                            initialTask = taskToEdit,
+                            initialParticipants = taskParticipantsToEdit,
                             onLanguageChange = changeLanguage,
                             onLogout = logout,
                             onNavigate = navigate,
@@ -806,6 +821,8 @@ class MainActivity : ComponentActivity() {
                                         createTaskReturnDestination
                                     }
                                 parentTaskDefinitionId = null
+                                taskToEdit = null
+                                taskParticipantsToEdit = emptyList()
                                 createTaskInitialDate = null
                                 createTaskInitialDueTime = null
                                 createTaskReturnDestination = AppDestination.TASKS
@@ -818,6 +835,8 @@ class MainActivity : ComponentActivity() {
                                         createTaskReturnDestination
                                     }
                                 parentTaskDefinitionId = null
+                                taskToEdit = null
+                                taskParticipantsToEdit = emptyList()
                                 createTaskInitialDate = null
                                 createTaskInitialDueTime = null
                                 createTaskReturnDestination = AppDestination.TASKS
