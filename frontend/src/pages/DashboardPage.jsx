@@ -117,13 +117,16 @@ function DashboardPageContent() {
           <span className="fp-empty-icon"><img src="/assets/soft-family/reference/icon-checklist.webp" alt="" onError={event => { event.currentTarget.hidden = true }} /><SoftFamilyIcon name="checklist" size={55} /></span>
           <strong>{t('dashboardLive.noTasks')}</strong>
         </div> : <div className="fp-task-rows">
-          {active.slice(0, 5).map(task => <div className="fp-task-row" key={task.id}>
+          {active.slice(0, 5).map(task => <Link
+            className="fp-task-row fp-task-row-link"
+            key={task.id}
+            to={`/tasks/${task.taskDefinitionId}?date=${encodeURIComponent(task.scheduledDate || localToday())}&slotKey=${encodeURIComponent(task.slotKey || 'default')}`}>
             <span className="fp-task-icon"><SoftFamilyIcon name="check" size={26} /></span>
             <span className="fp-task-main"><strong>{task.title}</strong>
               <small>{t(`taskStatus.${task.status}`, { defaultValue: task.status })}</small>
             </span>
             <span className="fp-task-badge"><SoftFamilyIcon name="star" size={19} /></span>
-          </div>)}
+          </Link>)}
         </div>}
       </section>
       <section className="fp-panel fp-history-panel">
