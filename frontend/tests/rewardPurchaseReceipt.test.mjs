@@ -7,7 +7,7 @@ import {
 } from '../src/utils/rewardPurchaseReceipt.js'
 
 const operationId = 'e489ea25-4e10-48ee-b8ea-7a9f4b2e3456'
-const intent = makeRewardPurchaseIntent({ accountId: 'parent', workspaceId: 13, memberId: 7, rewardId: 45, operationId })
+const intent = makeRewardPurchaseIntent({ accountId: 'parent', workspaceId: 13, memberId: 7, rewardId: 45, operationId, expectedPointTypeId: 4, expectedPointTypeCode: 'POINTS', expectedPriceAmount: 0 })
 const receipt = () => ({
   operationId, replayed: false,
   purchase: { id: 123, rewardDefinitionId: 45, memberId: 7, pointTypeId: 4,
@@ -28,8 +28,11 @@ test('foreign identity, unknown price/unit and malformed purchase receipts fail 
     { purchase: { ...receipt().purchase, rewardDefinitionId: 46 } },
     { purchase: { ...receipt().purchase, memberId: 8 } },
     { purchase: { ...receipt().purchase, pointTypeId: 0 } },
+    { purchase: { ...receipt().purchase, pointTypeId: 5 } },
     { purchase: { ...receipt().purchase, pointTypeCode: '' } },
+    { purchase: { ...receipt().purchase, pointTypeCode: 'OTHER' } },
     { purchase: { ...receipt().purchase, priceAmount: -1 } },
+    { purchase: { ...receipt().purchase, priceAmount: 100 } },
     { purchase: { ...receipt().purchase, priceAmount: '10' } },
     { purchase: { ...receipt().purchase, status: '' } },
     { purchase: { ...receipt().purchase, status: 'CANCELLED' } },
