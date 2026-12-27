@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/authContextValue'
 import { getWorkspaceMembers } from '../api/workspaceApi'
@@ -37,6 +37,7 @@ const timezoneChoices = [
 ]
 const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 const fromISO=s=>new Date(s+'T12:00:00')
+const validDateKey=s=>typeof s==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(s)&&iso(fromISO(s))===s
 const add=(s,n)=>{const d=fromISO(s);d.setDate(d.getDate()+n);return iso(d)}
 const monday=s=>{const d=fromISO(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)}
 const firstMonth=s=>s.slice(0,7)+'-01'
@@ -46,27 +47,40 @@ const dateLabel=(value,lang,options)=>new Intl.DateTimeFormat(lang,options).form
 const clock=value=>{if(!value)return null;const m=String(value).match(/(?:T|^)(\d{2}):(\d{2})/);return m?m[1]+':'+m[2]:null}
 function eventTime(e){
   if(e.kind==='REWARD_WINDOW')return clock(e.startsAt)
-  return clock(e.scheduledTime)||clock(e.dueAt)
+  return clock(e.dueAt)||clock(e.scheduledTime)
 }
-function EventCard({event,t}){
+function EventCard({event,t,returnTo}){
   const reward=event.kind==='REWARD_WINDOW'
   const time=eventTime(event)
   const content=<><span className="fp-cal-event-dot" aria-hidden="true"/><span className="fp-cal-event-text"><strong>{event.title}</strong><small>{reward?t.window:t.deadline}{event.status?' · '+event.status:''}</small></span>{time&&<time>{time}</time>}</>
-  const destination=reward&&event.rewardId?'/rewards':!reward&&event.taskDefinitionId?'/tasks/'+event.taskDefinitionId:null
+  const taskDestination=!reward&&event.taskDefinitionId?'/tasks/'+event.taskDefinitionId+'?date='+encodeURIComponent(event.date||'')+'&returnTo='+encodeURIComponent(returnTo||'/calendar'):null
+  const destination=reward&&event.rewardId?'/rewards':taskDestination
   return destination?<Link className={'fp-cal-event '+(reward?'reward':'task')} to={destination}>{content}</Link>:<div className={'fp-cal-event '+(reward?'reward':'task')}>{content}</div>
 }
 export default function CalendarPage(){
   const {i18n}=useTranslation()
+  const [searchParams,setSearchParams]=useSearchParams()
   const lang=i18n.language.split('-')[0]
   const t=translations[lang]||translations.en
   const {currentUser,getAccessToken}=useAuth()
   const workspaceId=currentUser.workspaceId
   const canManage=currentUser.permissions?.some(p=>['MANAGE_WORKSPACE','ADMIN_OVERRIDE'].includes(p))
   const canCreateTasks=currentUser.memberType!=='CHILD'&&(currentUser.permissions?.includes('CREATE_TASKS')||currentUser.permissions?.includes('ADMIN_OVERRIDE'))
+  const initialDate=searchParams.get('date')
+  const initialView=searchParams.get('view')
   const [today,setToday]=useState(()=>iso(new Date()))
-  const [focus,setFocus]=useState(()=>iso(new Date()))
-  const [view,setView]=useState('week')
+  const [focus,setFocus]=useState(()=>validDateKey(initialDate)?initialDate:iso(new Date()))
+  const [view,setView]=useState(()=>['day','week','month'].includes(initialView)?initialView:'week')
   const [type,setType]=useState('ALL')
+  useEffect(()=>{
+    const dateParam=searchParams.get('date')
+    const viewParam=searchParams.get('view')
+    if(dateParam===focus&&viewParam===view)return
+    const next=new URLSearchParams(searchParams)
+    next.set('date',focus)
+    next.set('view',view)
+    setSearchParams(next,{replace:true})
+  },[focus,view,searchParams,setSearchParams])
   const [events,setEvents]=useState([])
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
@@ -116,6 +130,7 @@ export default function CalendarPage(){
     view==='week'?dateLabel(interval.from,lang,{day:'numeric',month:'short'})+' — '+dateLabel(interval.to,lang,{day:'numeric',month:'short',year:'numeric'}):
     dateLabel(focus,lang,{month:'long',year:'numeric'})
   const dates=Array.from({length:daysBetween(interval.from,interval.to)},(_,i)=>add(interval.from,i))
+  const calendarReturnTo='/calendar?date='+encodeURIComponent(focus)+'&view='+view
   const saveZone=async e=>{e.preventDefault();setZoneBusy(true);setError('')
     try{await setCalendarTimeZone(getAccessToken(),workspaceId,zone);setRefresh(x=>x+1)}
     catch(err){setError(err.message)}finally{setZoneBusy(false)}
@@ -220,7 +235,7 @@ export default function CalendarPage(){
         {view==='week'&&<div className="fp-cal-week">
           {dates.map(day=><section key={day} className={'fp-cal-day-column'+(day===today?' today':'')}>
             <button className="fp-cal-day-title" onClick={()=>onDay(day)}><small>{dateLabel(day,lang,{weekday:'short'})}</small><strong>{Number(day.slice(-2))}</strong></button>
-            <div className="fp-cal-day-items">{(grouped.get(day)||[]).map((e,i)=><EventCard key={e.key||i} event={e} t={t}/>)}</div>
+            <div className="fp-cal-day-items">{(grouped.get(day)||[]).map((e,i)=><EventCard key={e.key||i} event={e} t={t} returnTo={calendarReturnTo}/>)}</div>
           </section>)}
         </div>}
         {view==='day'&&<div className="fp-cal-timeline">
