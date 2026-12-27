@@ -19,6 +19,16 @@ function getTodayLocalDate() {
   return `${year}-${month}-${day}`
 }
 
+function centerTimeWheel(ref, count, value) {
+  const container = ref.current
+  const index = count + Number(value)
+  const option = container?.querySelector?.('[data-wheel-index="' + index + '"]')
+  if (container && option) {
+    const optionTop = option.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop
+    container.scrollTop = optionTop - (container.clientHeight - option.offsetHeight) / 2
+  }
+}
+
 function normalizeTime(value) {
   const raw = value.trim()
 
@@ -209,9 +219,11 @@ function CreateTaskModalContent({
   const [pickerMinute, setPickerMinute] = useState('00')
   const hourScrollRef = useRef(null)
   const minuteScrollRef = useRef(null)
+  const wheelReadyRef = useRef(false)
   const timePickerUi = TIME_PICKER_LABELS[i18n.language.split('-')[0]] || TIME_PICKER_LABELS.en
 
   const openDueTimePicker = () => {
+    wheelReadyRef.current = false
     const normalized = normalizeTime(dueTime)
     setPickerHour(normalized ? normalized.slice(0, 2) : '18')
     setPickerMinute(normalized ? normalized.slice(3, 5) : '00')
@@ -224,19 +236,12 @@ function CreateTaskModalContent({
   const [dailyTimes, setDailyTimes] = useState(['09:00', '15:00'])
   const [useDailySlots, setUseDailySlots] = useState(false)
 
-  const centerWheelValue = (ref, count, value) => {
-    const container = ref.current
-    const index = count + Number(value)
-    const option = container?.querySelector?.('[data-wheel-index="' + index + '"]')
-    if (container && option) {
-      container.scrollTop = option.offsetTop - (container.clientHeight - option.offsetHeight) / 2
-    }
-  }
   const selectWheelValue = (ref, count, value, setter) => {
     setter(value)
-    requestAnimationFrame(() => centerWheelValue(ref, count, value))
+    requestAnimationFrame(() => centerTimeWheel(ref, count, value))
   }
   const handleWheelScroll = (event, count, setter, ref) => {
+    if (!wheelReadyRef.current) return
     const container = event.currentTarget
     const options = Array.from(container.querySelectorAll('[data-wheel-index]'))
     const center = container.getBoundingClientRect().top + container.clientHeight / 2
@@ -250,15 +255,20 @@ function CreateTaskModalContent({
     const value = String(index % count).padStart(2, '0')
     setter(current => current === value ? current : value)
     if (index < count || index >= count * 2) {
-      requestAnimationFrame(() => centerWheelValue(ref, count, value))
+      requestAnimationFrame(() => centerTimeWheel(ref, count, value))
     }
   }
 
   useEffect(() => {
-    if (!timePickerOpen) return
+    if (!timePickerOpen) {
+      wheelReadyRef.current = false
+      return
+    }
+    wheelReadyRef.current = false
     const frame = requestAnimationFrame(() => {
-      centerWheelValue(hourScrollRef, 24, pickerHour)
-      centerWheelValue(minuteScrollRef, 60, pickerMinute)
+      centerTimeWheel(hourScrollRef, 24, pickerHour)
+      centerTimeWheel(minuteScrollRef, 60, pickerMinute)
+      wheelReadyRef.current = true
     })
     return () => cancelAnimationFrame(frame)
   }, [timePickerOpen])
