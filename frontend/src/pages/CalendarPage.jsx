@@ -166,7 +166,7 @@ export default function CalendarPage(){
       setTaskCreateBusy(false)
     }
   }
-  const renderHourRow=(hour,hourlyEvents=[],collapseGapKey=null)=>{
+  const renderHourRow=(hour,hourlyEvents=[],collapseGapKey=null,showCollapseControl=true)=>{
     const selected=selectedHour===hour
     const actionOpen=actionMenuHour===hour
     return <div
@@ -175,7 +175,7 @@ export default function CalendarPage(){
       onClick={event=>{if(event.target.closest?.('a,button'))return;setSelectedHour(hour);setActionMenuHour(null)}}
     >
       <div className="fp-cal-hour-label">
-        {collapseGapKey&&<button type="button" className="fp-cal-hour-toggle" aria-label={t.collapseGap+': '+hourLabel(hour)} aria-expanded="true" onClick={()=>toggleGap(collapseGapKey)}>−</button>}
+        {collapseGapKey&&showCollapseControl&&<button type="button" className="fp-cal-hour-toggle" aria-label={t.collapseGap+': '+hourLabel(hour)} aria-expanded="true" onClick={()=>toggleGap(collapseGapKey)}>−</button>}
         <button type="button" className="fp-cal-hour-select" aria-pressed={selected} onClick={()=>{setSelectedHour(hour);setActionMenuHour(null)}}>{hourLabel(hour)}</button>
       </div>
       <div className="fp-cal-hour-content">
@@ -239,7 +239,7 @@ export default function CalendarPage(){
               <button type="button" className="fp-cal-gap-toggle" aria-label={t.expandGap+': '+range} aria-expanded="false" onClick={()=>toggleGap(key)}>＋</button>
               <span className="fp-cal-gap-line" aria-hidden="true"/>
             </div>
-            return Array.from({length:segment.end-segment.start+1},(_,index)=>renderHourRow(segment.start+index,[],key))
+            return Array.from({length:segment.end-segment.start+1},(_,index)=>renderHourRow(segment.start+index,[],key,index===0))
           })}
           {dayEvents.some(e=>!eventTime(e))&&<div className="fp-cal-untimed"><strong>{t.untimed}</strong>{dayEvents.filter(e=>!eventTime(e)).map((e,i)=><EventCard key={e.key||i} event={e} t={t}/>)}</div>}
         </div>}
