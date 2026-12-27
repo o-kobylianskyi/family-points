@@ -6,10 +6,10 @@ import { getCalendar, getCalendarTimeZone, setCalendarTimeZone } from '../api/ca
 import './CalendarPage.css'
 
 const translations={
- uk:{title:'Календар',today:'Сьогодні',day:'День',week:'Тиждень',month:'Місяць',tasks:'Завдання',rewards:'Винагороди',all:'Усі',noEvents:'На цей день подій немає',timezone:'Часовий пояс',save:'Зберегти',deadline:'Дедлайн',window:'Вікно отримання',planned:'Заплановано',loading:'Оновлення',untimed:'Без точного часу',notStart:'Час означає дедлайн, а не початок завдання',settings:'Налаштування часу',retry:'Повторити'},
- de:{title:'Kalender',today:'Heute',day:'Tag',week:'Woche',month:'Monat',tasks:'Aufgaben',rewards:'Belohnungen',all:'Alle',noEvents:'Keine Ereignisse an diesem Tag',timezone:'Zeitzone',save:'Speichern',deadline:'Frist',window:'Belohnungsfenster',planned:'Geplant',loading:'Aktualisieren',untimed:'Ohne Uhrzeit',notStart:'Aufgabenzeit ist die Frist, nicht die Startzeit',settings:'Zeiteinstellungen',retry:'Erneut laden'},
- en:{title:'Calendar',today:'Today',day:'Day',week:'Week',month:'Month',tasks:'Tasks',rewards:'Rewards',all:'All',noEvents:'No events for this day',timezone:'Time zone',save:'Save',deadline:'Deadline',window:'Reward window',planned:'Planned',loading:'Updating',untimed:'No exact time',notStart:'Task times are deadlines, not start times',settings:'Time settings',retry:'Retry'},
- ru:{title:'Календарь',today:'Сегодня',day:'День',week:'Неделя',month:'Месяц',tasks:'Задания',rewards:'Награды',all:'Все',noEvents:'На этот день событий нет',timezone:'Часовой пояс',save:'Сохранить',deadline:'Срок',window:'Окно получения',planned:'Запланировано',loading:'Обновление',untimed:'Без точного времени',notStart:'Время задания — срок, а не начало',settings:'Настройки времени',retry:'Повторить'},
+ uk:{title:'Календар',today:'Сьогодні',day:'День',week:'Тиждень',month:'Місяць',tasks:'Завдання',rewards:'Винагороди',all:'Усі',noEvents:'На цей день подій немає',timezone:'Часовий пояс',save:'Зберегти',deadline:'Дедлайн',window:'Вікно отримання',planned:'Заплановано',loading:'Оновлення',untimed:'Без точного часу',notStart:'Час означає дедлайн, а не початок завдання',settings:'Налаштування часу',retry:'Повторити',expandAll:'Розгорнути все',collapseAll:'Згорнути все',expandGap:'Розгорнути порожні години',collapseGap:'Згорнути порожні години'},
+ de:{title:'Kalender',today:'Heute',day:'Tag',week:'Woche',month:'Monat',tasks:'Aufgaben',rewards:'Belohnungen',all:'Alle',noEvents:'Keine Ereignisse an diesem Tag',timezone:'Zeitzone',save:'Speichern',deadline:'Frist',window:'Belohnungsfenster',planned:'Geplant',loading:'Aktualisieren',untimed:'Ohne Uhrzeit',notStart:'Aufgabenzeit ist die Frist, nicht die Startzeit',settings:'Zeiteinstellungen',retry:'Erneut laden',expandAll:'Alle ausklappen',collapseAll:'Alle einklappen',expandGap:'Leere Stunden ausklappen',collapseGap:'Leere Stunden einklappen'},
+ en:{title:'Calendar',today:'Today',day:'Day',week:'Week',month:'Month',tasks:'Tasks',rewards:'Rewards',all:'All',noEvents:'No events for this day',timezone:'Time zone',save:'Save',deadline:'Deadline',window:'Reward window',planned:'Planned',loading:'Updating',untimed:'No exact time',notStart:'Task times are deadlines, not start times',settings:'Time settings',retry:'Retry',expandAll:'Expand all',collapseAll:'Collapse all',expandGap:'Expand empty hours',collapseGap:'Collapse empty hours'},
+ ru:{title:'Календарь',today:'Сегодня',day:'День',week:'Неделя',month:'Месяц',tasks:'Задания',rewards:'Награды',all:'Все',noEvents:'На этот день событий нет',timezone:'Часовой пояс',save:'Сохранить',deadline:'Срок',window:'Окно получения',planned:'Запланировано',loading:'Обновление',untimed:'Без точного времени',notStart:'Время задания — срок, а не начало',settings:'Настройки времени',retry:'Повторить',expandAll:'Развернуть все',collapseAll:'Свернуть все',expandGap:'Развернуть пустые часы',collapseGap:'Свернуть пустые часы'},
 }
 const timezoneChoices = [
   ['Europe/Berlin','Berlin / Deutschland'],
@@ -69,6 +69,7 @@ export default function CalendarPage(){
   const [zone,setZone]=useState('')
   const [zoneBusy,setZoneBusy]=useState(false)
   const [showSettings,setShowSettings]=useState(false)
+  const [expandedGaps,setExpandedGaps]=useState([])
   const [refresh,setRefresh]=useState(0)
   const interval=useMemo(()=>{
     if(view==='day')return {from:focus,to:focus}
@@ -109,6 +110,32 @@ export default function CalendarPage(){
     catch(err){setError(err.message)}finally{setZoneBusy(false)}
   }
   const dayEvents=grouped.get(focus)||[]
+  useEffect(()=>{setExpandedGaps([])},[focus])
+  const timelineSegments=useMemo(()=>{
+    const byHour=new Map()
+    for(const event of dayEvents){
+      const time=eventTime(event)
+      if(!time)continue
+      const hour=Number(time.slice(0,2))
+      if(!Number.isInteger(hour)||hour<0||hour>23)continue
+      if(!byHour.has(hour))byHour.set(hour,[])
+      byHour.get(hour).push(event)
+    }
+    const segments=[]
+    for(let hour=0;hour<24;){
+      const hourly=byHour.get(hour)
+      if(hourly){segments.push({type:'hour',hour,events:hourly});hour++;continue}
+      const start=hour
+      while(hour<24&&!byHour.has(hour))hour++
+      segments.push({type:'gap',start,end:hour-1})
+    }
+    return segments
+  },[dayEvents])
+  const gapKeys=timelineSegments.filter(segment=>segment.type==='gap').map(({start,end})=>String(start)+'-'+end)
+  const allGapsExpanded=gapKeys.length>0&&gapKeys.every(key=>expandedGaps.includes(key))
+  const toggleGap=key=>setExpandedGaps(current=>current.includes(key)?current.filter(item=>item!==key):[...current,key])
+  const toggleAllGaps=()=>setExpandedGaps(allGapsExpanded?[]:gapKeys)
+  const hourLabel=hour=>String(hour).padStart(2,'0')+':00'
   return <main className="fp-calendar">
     <header className="fp-cal-heading"><div><h1>{t.title}</h1><p>{t.notStart}</p></div>
       <button className="secondary-button" type="button" onClick={()=>setShowSettings(s=>!s)} aria-expanded={showSettings}>{t.settings}</button>
@@ -143,14 +170,38 @@ export default function CalendarPage(){
           </section>)}
         </div>}
         {view==='day'&&<div className="fp-cal-timeline">
-          <div className="fp-cal-timeline-title">{dateLabel(focus,lang,{weekday:'long',day:'numeric',month:'long'})}</div>
-          {Array.from({length:24},(_,hour)=>{
-            const hourly=dayEvents.filter(e=>eventTime(e)&&Number(eventTime(e).slice(0,2))===hour)
-            return <div className="fp-cal-hour" key={hour}><time>{String(hour).padStart(2,'0')}:00</time><div className="fp-cal-hour-content">{hourly.map((e,i)=><EventCard key={e.key||i} event={e} t={t}/>)}</div></div>
+          <div className="fp-cal-timeline-header">
+            <div className="fp-cal-timeline-title">{dateLabel(focus,lang,{weekday:'long',day:'numeric',month:'long'})}</div>
+            {gapKeys.length>0&&<button type="button" className="fp-cal-expand-all" onClick={toggleAllGaps} aria-expanded={allGapsExpanded}>
+              <span aria-hidden="true">{allGapsExpanded?'−':'＋'}</span>{allGapsExpanded?t.collapseAll:t.expandAll}
+            </button>}
+          </div>
+          {timelineSegments.map(segment=>{
+            if(segment.type==='hour')return <div className="fp-cal-hour" key={'hour-'+segment.hour}>
+              <time>{hourLabel(segment.hour)}</time>
+              <div className="fp-cal-hour-content">{segment.events.map((event,index)=><EventCard key={event.key||index} event={event} t={t}/>)}</div>
+            </div>
+            const key=String(segment.start)+'-'+segment.end
+            const expanded=expandedGaps.includes(key)
+            const range=hourLabel(segment.start)+'–'+hourLabel(segment.end+1)
+            if(!expanded)return <div className="fp-cal-gap" key={'gap-'+key}>
+              <button type="button" className="fp-cal-gap-toggle" aria-label={t.expandGap+': '+range} aria-expanded="false" onClick={()=>toggleGap(key)}>＋</button>
+              <span className="fp-cal-gap-line" aria-hidden="true"/>
+            </div>
+            return Array.from({length:segment.end-segment.start+1},(_,index)=>{
+              const hour=segment.start+index
+              return <div className="fp-cal-hour fp-cal-hour-empty" key={'gap-'+key+'-hour-'+hour}>
+                {index===0?<div className="fp-cal-hour-label">
+                  <button type="button" className="fp-cal-hour-toggle" aria-label={t.collapseGap+': '+range} aria-expanded="true" onClick={()=>toggleGap(key)}>−</button>
+                  <time>{hourLabel(hour)}</time>
+                </div>:<time>{hourLabel(hour)}</time>}
+                <div className="fp-cal-hour-content"/>
+              </div>
+            })
           })}
           {dayEvents.some(e=>!eventTime(e))&&<div className="fp-cal-untimed"><strong>{t.untimed}</strong>{dayEvents.filter(e=>!eventTime(e)).map((e,i)=><EventCard key={e.key||i} event={e} t={t}/>)}</div>}
         </div>}
-        {!loading&&!error&&events.length===0&&<p className="fp-cal-empty">{t.noEvents}</p>}
+        {!loading&&!error&&events.length===0&&view!=='day'&&<p className="fp-cal-empty">{t.noEvents}</p>}
         {loading&&<span className="fp-cal-loading" role="status">{t.loading}…</span>}
       </div>
     </section>
