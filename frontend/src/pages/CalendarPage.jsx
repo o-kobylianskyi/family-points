@@ -247,5 +247,14 @@ export default function CalendarPage(){
         {loading&&<span className="fp-cal-loading" role="status">{t.loading}…</span>}
       </div>
     </section>
+    {taskCreateTarget&&<CreateTaskModal
+      members={taskCreateMembers}
+      existingTaskDefinitions={taskDefinitions}
+      defaultMemberId={currentUser.memberId}
+      initialDate={taskCreateTarget.date}
+      initialDueTime={taskCreateTarget.dueTime}
+      onClose={()=>setTaskCreateTarget(null)}
+      onCreated={async()=>{setTaskCreateTarget(null);setRefresh(value=>value+1)}}
+    />}
   </main>
 }
