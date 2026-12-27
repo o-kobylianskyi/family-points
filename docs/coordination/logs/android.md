@@ -950,3 +950,9 @@ Read `docs/coordination/ARCHITECTURE_CHAT_HANDOFF_20261027.md` and `docs/coordin
 - Source commits on `main`: `2e6f1b2fcf74cb557b5263d7ec977bd444fee014` (agenda click target), `e8eaff6243396cb3f332421660d4d2a4beb9481e` (calendar callback and occurrence mapping), `d5de4edb50e0faef5bfdf6ed03c900131b7129e9` (preserve selected date), `7ec941229be46f971c2c9d24b13a5286f8242760` (route and return destination).
 - No backend/API contract changed. No tests or build run in this batch; runtime behavior and CI remain unverified. Next: pull `main`, sync/build Android, tap timed and untimed task rows, confirm details open and Back returns to the same calendar date.
 - Related finding, not fixed in this batch: Android `Сім’я` button is a family-workspace switcher, not a cross-domain selector. It is rendered whenever online, but opens only when the account has more than one workspace. With one family it is a visible no-op; handle as a separate small UX correction. The planned work/shopping/personal-domain selector is not implemented here.
+
+
+## 2026-12-27 — Hide one-family Android workspace switcher (source only)
+- Corrected the visible no-op found during the calendar review: Android `WorkspaceSwitcher` had been shown whenever online, although it only expanded for accounts with more than one family workspace. It now loads the choice list and renders only when there is an alternate workspace.
+- Source commit: `72aff4fb633cd694932c04a8e38c88ef27355205`. This remains a family-workspace switcher, not the parked cross-domain selector.
+- No tests/build run and no CI/runtime evidence collected in this batch. User should pull `main` and confirm the selector is absent for a one-family account and remains available for accounts with multiple families.
