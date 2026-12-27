@@ -9,6 +9,7 @@ import { observeWorkspaceEpoch } from '../api/client'
 import { activationStorageKey, readActivation, makeActivation, saveActivation, verifyActivationReceipt } from '../utils/templateActivationOperation'
 import { createTaskDefinition, updateTaskDefinition, getNextDefaultTaskNumber } from '../api/taskApi'
 import { getMemberGroups } from '../api/memberGroupApi'
+import TaskScheduleEditor from './TaskScheduleEditor'
 
 function getTodayLocalDate() {
   const now = new Date()
@@ -144,6 +145,7 @@ function CreateTaskModalContent({
   initialTemplateId = null,
   initialDate = null,
   initialDueTime = null,
+  onScheduleChanged,
 }) {
   const { t, i18n } = useTranslation()
   const { currentUser, getAccessToken } = useAuth()
@@ -1036,6 +1038,8 @@ function CreateTaskModalContent({
               {t('tasks.create.mandatory')}
             </span>
           </label>
+
+          {editing && initialTask?.id != null && <TaskScheduleEditor definitionId={initialTask.id} onChanged={onScheduleChanged} />}
 
           <label className="form-checkbox">
             <input
