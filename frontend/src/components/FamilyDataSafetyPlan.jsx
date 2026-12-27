@@ -94,9 +94,9 @@ function FamilyDataSafetyPlanContent() {
   // No upload endpoint currently exists. Categories below are planning-only;
   // archive manifest and compatibility MUST come from validated server preview.
   if (!canManage || !accountScope || !workspaceId) return null
-  return <section className="settings-section" aria-label="Family data safety planning">
+  return <section className="settings-section family-data-safety-settings" aria-label="Family data safety planning">
     <h2>{w[0]}</h2>
-    <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
+    <div className="settings-subtabs safety-subtabs" role="group" aria-label={w[0]}>
       <button type="button" className="secondary-button" aria-pressed={tab==='backup'} onClick={()=>setTab('backup')}>{({uk:'Резервні копії',ru:'Резервные копии',de:'Sicherungen',en:'Backups'})[language]}</button>
       <button type="button" className="secondary-button" aria-pressed={tab==='reset'} onClick={()=>setTab('reset')}>{w[1]}</button>
       <button type="button" className="secondary-button" aria-pressed={tab==='restore'} onClick={()=>setTab('restore')}>{w[2]}</button>

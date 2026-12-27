@@ -73,3 +73,27 @@ test('additional-family dialog uses theme-aware modal and guards submit', () => 
   assert.match(layout, /await createAdditionalFamily\(newFamilyName\.trim\(\), newOwnerName\.trim\(\)\)/)
   assert.match(css, /\.create-family-modal \{[^}]*background:var\(--fp-surface\)/)
 })
+
+test('settings UX groups every existing block into one persistent panel', () => {
+  const page=readFileSync(new URL('../src/pages/SettingsPage.jsx',import.meta.url),'utf8')
+  const css=readFileSync(new URL('../src/pages/SettingsPage.css',import.meta.url),'utf8')
+  for (const tab of ['general','family','account','economy','roles']) {
+    assert.ok(page.includes(`hidden={settingsTab !== '${tab}'}`))
+  }
+  for(const name of ['ThemePreference','FamilyCoverSettings','InitialFamilySetupReview','FamilyDataSafetyPlan','GooglePasswordSetup','GoogleAccountLink','CurrencyFormsSettings','RoleCatalogSettings','CreateFamilyButton']){
+    assert.ok(page.includes('<'+name))
+  }
+  assert.match(css,/\.settings-panel\[hidden\] \{ display:none !important;/)
+  assert.match(page,/aria-pressed=\{settingsTab === tab\}/)
+})
+test('settings economy forms align distinct sections and size checkbox independently', () => {
+  const source=readFileSync(new URL('../src/components/CurrencyFormsSettings.jsx',import.meta.url),'utf8')
+  const css=readFileSync(new URL('../src/pages/SettingsPage.css',import.meta.url),'utf8')
+  assert.match(source,/currency-definition-panel/)
+  assert.match(source,/currency-language-panel/)
+  assert.match(source,/currency-create-panel/)
+  assert.match(source,/className="currency-active-control">\s*<input type="checkbox"/)
+  assert.match(css,/\.currency-forms-picker \{ grid-column:1\/-1;/)
+  assert.match(css,/\.currency-active-control input\[type="checkbox"\] \{[^}]*width:18px; height:18px;/)
+  for(const submit of ['saveCurrency','save','addCurrency']) assert.ok(source.includes('onSubmit={'+submit+'}'))
+})

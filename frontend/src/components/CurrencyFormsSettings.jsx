@@ -47,6 +47,7 @@ function CurrencyFormsSettingsContent({ token, workspaceId, canManage }) {
   const { i18n } = useTranslation()
   const uiLang = i18n.language.split('-')[0]
   const l = labels[uiLang] || labels.uk
+  const currencyHeading = ({ uk:'Валюти', ru:'Валюты', de:'Währungen', en:'Currencies' })[uiLang] || 'Currencies'
   const [types, setTypes] = useState([])
   const [selectedId, setSelectedId] = useState('')
   const [language, setLanguage] = useState(uiLang in labels ? uiLang : 'uk')
@@ -151,27 +152,11 @@ function CurrencyFormsSettingsContent({ token, workspaceId, canManage }) {
   }
 
   return <section className="settings-section currency-forms-section">
-    <h2>{l.heading}</h2>
+    <h2>{currencyHeading}</h2>
     <p>{l.intro}</p>
     {error && <div className="error-message" role="alert">{error}</div>}
     {notice && <div className="settings-success" role="status">{notice}</div>}
-    {canManage && <form onSubmit={addCurrency} className="currency-forms-editor" style={{ marginBottom: '1rem' }}>
-      <h3>{uiLang === 'ru' ? 'Добавить валюту' : uiLang === 'de' ? 'Währung hinzufügen' : uiLang === 'en' ? 'Add currency' : 'Додати валюту'}</h3>
-      <div className="currency-forms-fields">
-        <label><span>{uiLang === 'ru' ? 'Название' : uiLang === 'de' ? 'Name' : uiLang === 'en' ? 'Name' : 'Назва'}</span>
-          <input required maxLength={100} value={newCurrencyName} disabled={creating}
-            onChange={e => setNewCurrencyName(e.target.value)} placeholder="Кристали" />
-        </label>
-        <label><span>{uiLang === 'ru' ? 'Код (латиница)' : uiLang === 'de' ? 'Code (lateinisch)' : uiLang === 'en' ? 'Code (Latin letters)' : 'Код (латиниця)'}</span>
-          <input required maxLength={50} pattern="[A-Za-z][A-Za-z0-9_]{1,49}" value={newCurrencyCode} disabled={creating}
-            onChange={e => setNewCurrencyCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))} placeholder="CRYSTALS" />
-        </label>
-      </div>
-      <button className="primary-button" type="submit" disabled={creating || busy || !newCurrencyName.trim() || !/^[A-Z][A-Z0-9_]{1,49}$/.test(newCurrencyCode)}>
-        {creating ? l.loading : uiLang === 'ru' ? 'Создать валюту' : uiLang === 'de' ? 'Währung erstellen' : uiLang === 'en' ? 'Create currency' : 'Створити валюту'}
-      </button>
-    </form>}
-    <div className="currency-forms-layout">
+    <div className={`currency-forms-layout${canManage ? '' : ' currency-forms-layout-readonly'}`}>
       <div className="currency-forms-picker">
         <label htmlFor="currency-type">{l.currency}</label>
         <select id="currency-type" value={selectedId} onChange={e => {
@@ -190,21 +175,23 @@ function CurrencyFormsSettingsContent({ token, workspaceId, canManage }) {
           {loading ? l.loading : loaded ? status : l.retry}
         </div>}
       </div>
-      {selected && canManage && <form className="currency-forms-editor" onSubmit={saveCurrency}>
+      {selected && canManage && <form className="currency-forms-editor currency-definition-panel" onSubmit={saveCurrency}>
         <h3>{uiLang === 'uk' ? 'Налаштування валюти' : uiLang === 'ru' ? 'Настройки валюты' : uiLang === 'de' ? 'Währungseinstellungen' : 'Currency settings'}</h3>
-        <div className="currency-forms-fields">
+        <div className="currency-forms-fields currency-definition-fields">
           <label><span>{uiLang === 'uk' ? 'Назва' : uiLang === 'ru' ? 'Название' : uiLang === 'de' ? 'Name' : 'Name'}</span>
             <input maxLength={100} required disabled={editing} value={editName} onChange={e => setEditName(e.target.value)} />
           </label>
-          <label><span>{uiLang === 'uk' ? 'Активна' : uiLang === 'ru' ? 'Активна' : uiLang === 'de' ? 'Aktiv' : 'Active'}</span>
+          <label className="currency-active-control">
             <input type="checkbox" disabled={editing} checked={editActive} onChange={e => setEditActive(e.target.checked)} />
+            <span>{uiLang === 'uk' ? 'Активна' : uiLang === 'ru' ? 'Активна' : uiLang === 'de' ? 'Aktiv' : 'Active'}</span>
           </label>
         </div>
         <button className="primary-button" type="submit" disabled={editing || !editName.trim() || (editName === selected.name && editActive === selected.active)}>
           {editing ? l.loading : l.save}
         </button>
       </form>}
-      {selected && <form className="currency-forms-editor" onSubmit={save}>
+      {selected && <form className="currency-forms-editor currency-language-panel" onSubmit={save}>
+        <h3>{l.heading}</h3>
         <label className="currency-forms-language" htmlFor="currency-language">{l.language}
           <select id="currency-language" value={language} onChange={e => {
           const next = e.target.value
@@ -240,5 +227,21 @@ function CurrencyFormsSettingsContent({ token, workspaceId, canManage }) {
           : <p className="currency-forms-status">{l.noAccess}</p>}
       </form>}
     </div>
+    {canManage && <form onSubmit={addCurrency} className="currency-forms-editor currency-create-panel">
+      <h3>{uiLang === 'ru' ? 'Добавить валюту' : uiLang === 'de' ? 'Währung hinzufügen' : uiLang === 'en' ? 'Add currency' : 'Додати валюту'}</h3>
+      <div className="currency-forms-fields currency-create-fields">
+        <label><span>{uiLang === 'ru' ? 'Название' : uiLang === 'de' ? 'Name' : uiLang === 'en' ? 'Name' : 'Назва'}</span>
+          <input required maxLength={100} value={newCurrencyName} disabled={creating}
+            onChange={e => setNewCurrencyName(e.target.value)} placeholder={({uk:'Кристали',ru:'Кристаллы',en:'Crystals',de:'Kristalle'})[uiLang] || 'Crystals'} />
+        </label>
+        <label><span>{uiLang === 'ru' ? 'Код (латиница)' : uiLang === 'de' ? 'Code (lateinisch)' : uiLang === 'en' ? 'Code (Latin letters)' : 'Код (латиниця)'}</span>
+          <input required maxLength={50} pattern="[A-Za-z][A-Za-z0-9_]{1,49}" value={newCurrencyCode} disabled={creating}
+            onChange={e => setNewCurrencyCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))} placeholder="CRYSTALS" />
+        </label>
+      </div>
+      <button className="primary-button" type="submit" disabled={creating || busy || !newCurrencyName.trim() || !/^[A-Z][A-Z0-9_]{1,49}$/.test(newCurrencyCode)}>
+        {creating ? l.loading : uiLang === 'ru' ? 'Создать валюту' : uiLang === 'de' ? 'Währung erstellen' : uiLang === 'en' ? 'Create currency' : 'Створити валюту'}
+      </button>
+    </form>}
   </section>
 }

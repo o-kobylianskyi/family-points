@@ -6,6 +6,7 @@ import { getWorkspaceMembers } from '../api/workspaceApi'
 import { changeOwnPassword, createMemberAccount, getWorkspaceAccounts, resetMemberPassword, updateMemberAccount } from '../api/accountApi'
 import RoleCatalogSettings from '../components/RoleCatalogSettings'
 import CreateFamilyButton from '../components/CreateFamilyButton'
+import './SettingsPage.css'
 import CurrencyFormsSettings from '../components/CurrencyFormsSettings'
 import GoogleAccountLink from '../components/GoogleAccountLink'
 import GooglePasswordSetup from '../components/GooglePasswordSetup'
@@ -47,6 +48,8 @@ function SettingsPage() {
   const [editingError, setEditingError] = useState('')
   const [own, setOwn] = useState({ currentPassword: '', newPassword: '', confirm: '' })
   const [googleAction, setGoogleAction] = useState('password')
+  const [settingsTab, setSettingsTab] = useState('general')
+  const tabLabels = ({ uk:['Загальні','Сім’я','Облікові записи','Економіка','Ролі'], ru:['Общие','Семья','Учётные записи','Экономика','Роли'], de:['Allgemein','Familie','Konten','Wirtschaft','Rollen'], en:['General','Family','Accounts','Economy','Roles'] })[i18n.language.split('-')[0]] || ['General','Family','Accounts','Economy','Roles']
 
   const workspaceId = currentUser?.workspaceId
   const canManage = currentUser?.permissions?.includes('MANAGE_MEMBERS')
@@ -183,7 +186,7 @@ function SettingsPage() {
     return <div className="page-loading" role="status">{t('common.loading')}</div>
   }
 
-  return <>
+  return <div className="settings-page">
     <div className="family-settings-heading">
       <div>
         <h1>{t('settings.title')}</h1>
@@ -191,17 +194,21 @@ function SettingsPage() {
       </div>
       <CreateFamilyButton />
     </div>
-    {(currentUser.permissions?.includes('MANAGE_WORKSPACE') || currentUser.permissions?.includes('ADMIN_OVERRIDE')) &&
-      <section className="settings-section settings-template-library">
-        <h2>{({uk:'Бібліотека шаблонів',de:'Vorlagenbibliothek',en:'Template library',ru:'Библиотека шаблонов'})[i18n.language.split('-')[0]] || 'Template library'}</h2>
-        <Link to="/templates" className="secondary-button settings-template-library-link">{({uk:'Відкрити шаблони',de:'Vorlagen öffnen',en:'Open templates',ru:'Открыть шаблоны'})[i18n.language.split('-')[0]] || 'Open templates'}</Link>
-      </section>}
+    <nav className="settings-nav" aria-label={t('settings.title')}>
+      {['general','family','account','economy','roles'].map((tab,index) =>
+        <button key={tab} type="button" className="settings-nav-button"
+          aria-pressed={settingsTab === tab} onClick={() => setSettingsTab(tab)}>
+          {tabLabels[index]}
+        </button>)}
+    </nav>
     {error && <div className="error-message settings-message">{localizedSettingsError(error, i18n.language.split('-')[0])}</div>}
     {notice && <div className="settings-success settings-message">{notice}</div>}
+    <div className="settings-panel" hidden={settingsTab !== 'general'}>
+    <ThemePreference />
     <section className="settings-section" aria-label="Build information">
       <h2>{({uk:'Версія застосунку',ru:'Версия приложения',de:'App-Version',en:'Application version'})[i18n.language.split('-')[0]] || 'Application version'}</h2>
       <p>{({uk:'Дані поточної Web-збірки для перевірки оновлень і повідомлень про помилки.',ru:'Данные текущей Web-сборки для проверки обновлений и сообщений об ошибках.',de:'Informationen zum aktuellen Web-Build für Updates und Fehlermeldungen.',en:'Current Web build details for update checks and bug reports.'})[i18n.language.split('-')[0]] || 'Current Web build information'}</p>
-      <dl style={{display:'grid',gridTemplateColumns:'minmax(105px,auto) 1fr',gap:'8px 16px',overflowWrap:'anywhere'}}>
+      <dl className="settings-build-info">
         <dt>{({uk:'Канал',ru:'Канал',de:'Kanal',en:'Channel'})[i18n.language.split('-')[0]] || 'Channel'}</dt><dd>{buildInfo.channel}</dd>
         <dt>{({uk:'Версія',ru:'Версия',de:'Version',en:'Version'})[i18n.language.split('-')[0]] || 'Version'}</dt><dd>{buildInfo.version}</dd>
         <dt>Git SHA</dt><dd><code>{buildInfo.commit}</code></dd>
@@ -211,15 +218,23 @@ function SettingsPage() {
         {({uk:'Скопіювати дані збірки',ru:'Скопировать данные сборки',de:'Build-Informationen kopieren',en:'Copy build information'})[i18n.language.split('-')[0]] || 'Copy build information'}
       </button>
     </section>
-    {(currentUser.permissions?.includes('MANAGE_WORKSPACE') || currentUser.permissions?.includes('ADMIN_OVERRIDE')) && <InitialFamilySetupReview />}
-    <ThemePreference />
+    </div>
+    <div className="settings-panel" hidden={settingsTab !== 'family'}>
     <FamilyCoverSettings />
+    {(currentUser.permissions?.includes('MANAGE_WORKSPACE') || currentUser.permissions?.includes('ADMIN_OVERRIDE')) &&
+      <section className="settings-section settings-template-library">
+        <h2>{({uk:'Бібліотека шаблонів',de:'Vorlagenbibliothek',en:'Template library',ru:'Библиотека шаблонов'})[i18n.language.split('-')[0]] || 'Template library'}</h2>
+        <Link to="/templates" className="secondary-button settings-template-library-link">{({uk:'Відкрити шаблони',de:'Vorlagen öffnen',en:'Open templates',ru:'Открыть шаблоны'})[i18n.language.split('-')[0]] || 'Open templates'}</Link>
+      </section>}
+    {(currentUser.permissions?.includes('MANAGE_WORKSPACE') || currentUser.permissions?.includes('ADMIN_OVERRIDE')) && <InitialFamilySetupReview />}
     {(currentUser.permissions?.includes('MANAGE_WORKSPACE') || currentUser.permissions?.includes('ADMIN_OVERRIDE')) && <FamilyDataSafetyPlan key={`${currentUser?.accountId ?? currentUser?.userId ?? currentUser?.id ?? currentUser?.username ?? "anon"}:${currentUser?.workspaceId ?? "none"}`} />}
 
-    <section className="settings-section">
+    </div>
+    <div className="settings-panel" hidden={settingsTab !== 'account'}>
+    <section className="settings-section settings-password-section">
       <h2>{t('settings.password.title')}</h2>
       <p>{t('settings.password.description')}</p>
-      <form className="settings-form" onSubmit={saveOwnPassword}>
+      <form className="settings-form settings-password-form" onSubmit={saveOwnPassword}>
         <label>{t('settings.password.current')}<input type="password" value={own.currentPassword} onChange={e => setOwn({ ...own, currentPassword: e.target.value })} required /></label>
         <label>{t('settings.password.new')}<input type="password" value={own.newPassword} onChange={e => setOwn({ ...own, newPassword: e.target.value })} required /></label>
         <label>{t('settings.password.confirm')}<input type="password" value={own.confirm} onChange={e => setOwn({ ...own, confirm: e.target.value })} required /></label>
@@ -227,13 +242,15 @@ function SettingsPage() {
       </form>
     </section>
 
-    <div className="settings-google-mode" role="group" aria-label={t('googlePassword.options')}>
+    <div className="settings-google-group">
+    <div className="settings-google-mode settings-subtabs" role="group" aria-label={t('googlePassword.options')}>
       <button type="button" className={googleAction === 'password' ? 'primary-button' : 'secondary-button'}
-        onClick={() => setGoogleAction('password')}>{t('googlePassword.title')}</button>
+        aria-pressed={googleAction === 'password'} onClick={() => setGoogleAction('password')}>{t('googlePassword.title')}</button>
       <button type="button" className={googleAction === 'link' ? 'primary-button' : 'secondary-button'}
-        onClick={() => setGoogleAction('link')}>{t('googleLinkUi.title')}</button>
+        aria-pressed={googleAction === 'link'} onClick={() => setGoogleAction('link')}>{t('googleLinkUi.title')}</button>
     </div>
     {googleAction === 'password' ? <GooglePasswordSetup /> : <GoogleAccountLink />}
+    </div>
 
     {canManage && <section className="settings-section">
       <h2>{t('settings.accounts.title')}</h2><p>{t('settings.accounts.description')}</p>
@@ -252,11 +269,16 @@ function SettingsPage() {
       </div>
     </section>}
 
+    </div>
+    <div className="settings-panel" hidden={settingsTab !== 'economy'}>
     <CurrencyFormsSettings token={getAccessToken()} workspaceId={currentUser.workspaceId}
       canManage={currentUser.permissions?.includes('MANAGE_ECONOMY') || currentUser.permissions?.includes('ADMIN_OVERRIDE')} />
 
+    </div>
+    <div className="settings-panel" hidden={settingsTab !== 'roles'}>
     <RoleCatalogSettings token={getAccessToken()} workspaceId={currentUser.workspaceId} canManage={canManageRoles} />
 
+    </div>
     {editing && <div className="modal-backdrop"><div className="modal-card account-modal" role="dialog" aria-modal="true">
       <div className="modal-header"><div><h2>{editing.mode === 'create' ? t('settings.accounts.createTitle') : t('settings.accounts.editTitle')}</h2><p>{editing.member.name}</p></div><button className="modal-close" type="button" onClick={() => setEditing(null)}>×</button></div>
       <form onSubmit={saveAccount}>
@@ -269,9 +291,9 @@ function SettingsPage() {
         <label>{editing.mode === 'create' ? t('settings.accounts.initialPassword') : t('settings.accounts.newPasswordOptional')}<input type="password" value={editing.password} onChange={e => setEditing({ ...editing, password: e.target.value })} /></label>
         <label>{t('settings.password.confirm')}<input type="password" value={editing.confirm} onChange={e => setEditing({ ...editing, confirm: e.target.value })} /></label>
         {editing.mode === 'edit' && <label className="form-checkbox"><input type="checkbox" checked={editing.enabled} disabled={editing.account.workspaceMemberId === currentUser.memberId} onChange={e => setEditing({ ...editing, enabled: e.target.checked })} /><span>{t('settings.accounts.allowLogin')}</span></label>}
-        <div className="modal-actions"><button type="button" onClick={() => setEditing(null)}>{t('common.cancel')}</button><button className="primary-button" disabled={busy}>{busy ? t('common.saving') : t('settings.accounts.save')}</button></div>
+        <div className="modal-actions"><button className="secondary-button" type="button" onClick={() => setEditing(null)}>{t('common.cancel')}</button><button className="primary-button" disabled={busy}>{busy ? t('common.saving') : t('settings.accounts.save')}</button></div>
       </form>
     </div></div>}
-  </>
+  </div>
 }
 export default SettingsPage
