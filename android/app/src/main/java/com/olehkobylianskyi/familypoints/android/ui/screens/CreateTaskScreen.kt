@@ -66,6 +66,8 @@ fun CreateTaskScreen(
     currentUser: CurrentUserResponse,
     parentTaskDefinitionId: Long?,
     repository: CreateTaskRepository,
+    initialDate: String? = null,
+    initialDueTime: String? = null,
     onLanguageChange: (AppLanguage) -> Unit,
     onLogout: () -> Unit,
     onNavigate: (DashboardDestination) -> Unit,
@@ -96,13 +98,13 @@ fun CreateTaskScreen(
     var delegationAllowed by remember { mutableStateOf(false) }
 
     var recurrenceType by remember { mutableStateOf("ONCE") }
-    var startDate by remember {
-        mutableStateOf(LocalDate.now().toString())
+    var startDate by remember(currentUser.workspaceId, initialDate) {
+        mutableStateOf(initialDate ?: LocalDate.now().toString())
     }
     var endDate by remember { mutableStateOf("") }
     var recurrenceDayOfWeek by remember { mutableStateOf(1) }
     var recurrenceDayOfMonth by remember { mutableStateOf("1") }
-    var dueTime by remember { mutableStateOf("") }
+    var dueTime by remember(currentUser.workspaceId, initialDueTime) { mutableStateOf(initialDueTime.orEmpty()) }
     var useMultipleTimes by remember { mutableStateOf(false) }
     var slotTimes by remember { mutableStateOf(listOf("09:00", "15:00")) }
 
