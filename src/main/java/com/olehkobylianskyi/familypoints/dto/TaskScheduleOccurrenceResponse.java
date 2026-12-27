@@ -34,10 +34,16 @@ public record TaskScheduleOccurrenceResponse(
     }
 
     public static TaskScheduleOccurrenceResponse existing(TaskInstance instance) {
+        // A default occurrence inherits the definition deadline. The instance stores a
+        // snapshot from generation time, so using it here would keep showing an old time
+        // after the task definition is edited. Explicit slots keep their own configured time.
+        LocalTime scheduledTime = "default".equals(instance.getSlotKey())
+                ? instance.getTaskDefinition().getDueTime()
+                : instance.getDueTime();
         return new TaskScheduleOccurrenceResponse(
                 instance.getTaskDefinition().getId() + ":" + instance.getScheduledDate() + ":" + instance.getSlotKey(),
                 instance.getTaskDefinition().getId(), instance.getId(), instance.getMember().getId(),
-                instance.getScheduledDate(), instance.getDueTime(),
+                instance.getScheduledDate(), scheduledTime,
                 instance.getTitle(), instance.getStatus().name(),
                 instance.getRewardAmount(), instance.getRewardReputationAmount());
     }
