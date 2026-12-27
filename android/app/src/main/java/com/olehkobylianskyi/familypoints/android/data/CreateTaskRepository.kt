@@ -56,4 +56,16 @@ class CreateTaskRepository(
             workspaceId,
             request
         )
+
+    suspend fun update(
+        workspaceId: Long,
+        definitionId: Long,
+        request: TaskDefinitionCreateRequest
+    ): TaskDefinitionResponse =
+        ApiClient.taskApi.updateDefinition(
+            authorization(),
+            workspaceId,
+            definitionId,
+            request
+        )
 }
