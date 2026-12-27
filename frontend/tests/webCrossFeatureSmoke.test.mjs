@@ -109,7 +109,7 @@ test('responsive and both theme source tokens cover shell, mobile navigation and
   assert.match(navCss, /flex-wrap:\s*wrap/)
   assert.match(layout, /mobileMenuOpen/)
   assert.match(layout, /setMobileMenuOpen/)
-  assert.match(layout, /<Outlet\s*\/>/)
+  assert.match(layout, /<Outlet\b[^>]*\/>/)
 })
 
 test('reward catalog cannot access old non-idempotent purchase or approved request charge', () => {
@@ -150,11 +150,11 @@ test('task and reward views use shared currency formatting and no hidden reset/r
 test('theme preference radio labels are localized across all four languages', () => {
   const preference = src('components/ThemePreference.jsx')
   assert.match(preference, /useTranslation\(\)/)
-  assert.match(preference, /aria-label=\{labels\.group\}/)
+  assert.match(preference, /aria-label=\{words\[0\]\}/)
   for (const language of ['uk', 'ru', 'de', 'en']) {
-    assert.ok(preference.includes(language + ': { title:'), language)
+    assert.ok(preference.includes(language + ':['), language)
   }
   for (const mode of ['system', 'light', 'dark']) {
-    assert.ok(preference.includes("['" + mode + "', labels." + mode + ']'))
+    assert.ok(preference.includes("['" + mode + "', words[" + ({system:2, light:3, dark:4})[mode] + ']]'))
   }
 })
