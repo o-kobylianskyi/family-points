@@ -4084,6 +4084,9 @@ button:focus-visible {
 .fp-dashboard .fp-panel-header h2 { font-size:17px; letter-spacing:-.2px; }
 .fp-dashboard .fp-panel-header { min-height:38px; padding-bottom:12px; }
 .fp-dashboard .fp-task-row { padding:11px 7px; }
+.fp-dashboard .fp-task-row-link { color:var(--fp-text); text-decoration:none; border-radius:10px; transition:background .15s ease; }
+.fp-dashboard .fp-task-row-link:hover { background:var(--fp-surface-muted); }
+.fp-dashboard .fp-task-row-link:focus-visible { outline:2px solid var(--fp-accent); outline-offset:2px; position:relative; }
 .fp-dashboard .fp-task-icon { background:rgba(72,193,154,.12); }
 .fp-dashboard .fp-task-badge svg { display:block; }
 .fp-dashboard .fp-history-symbol { font-size:20px; }
