@@ -956,3 +956,11 @@ Read `docs/coordination/ARCHITECTURE_CHAT_HANDOFF_20261027.md` and `docs/coordin
 - Corrected the visible no-op found during the calendar review: Android `WorkspaceSwitcher` had been shown whenever online, although it only expanded for accounts with more than one family workspace. It now loads the choice list and renders only when there is an alternate workspace.
 - Source commit: `72aff4fb633cd694932c04a8e38c88ef27355205`. This remains a family-workspace switcher, not the parked cross-domain selector.
 - No tests/build run and no CI/runtime evidence collected in this batch. User should pull `main` and confirm the selector is absent for a one-family account and remains available for accounts with multiple families.
+
+
+## 2026-12-27 — Android calendar hour selection and add actions (source only)
+- Reviewed Web `CalendarPage.jsx` and `CreateTaskModal`: selecting an hour highlights its row; the upper-right plus opens Task/Event choices; task creation receives the selected date and deadline time; Event stays disabled until the calendar-events API exists.
+- Added Android hour rows with collapsed empty intervals, expand controls, row selection and a top-aligned plus/menu. Task opens the existing creation screen with the selected date and hour prefilled, then returns to Calendar on that date. Event is disabled with the same API limitation. Existing task-event cards retain the task-details click route.
+- Android source commits: `f9a8554a01df16c2289786c46675d8476baa96d6` (`CalendarHourTimeline`), `96ecab27fed8cde82071c60c5a11ff1955ce09d0` (CalendarScreen integration/permission), `b3beba9eace09cd80ac66bfe69caeb9bca40b784` (create-form initial date/time), `a2f3deb2c74c66ec70336855eab110938da8bb53` (MainActivity route/return).
+- No Backend API or database contract changed. Reviewed newer main commit `6826aa3e0862de8fc56bfcf584567df4d91a670a`, which changes the default task deadline projection; the Android event uses the DTO's supplied schedule time.
+- No tests/build run and no CI/runtime evidence collected. Next: pull `main`, sync/build Android, confirm selected-row highlight and top-aligned plus; create a task and confirm date/time are prefilled and the created task appears in the calendar; confirm Event is disabled and task card opens details.
