@@ -94,8 +94,8 @@ export default function TaskScheduleEditor({ definitionId, onChanged }) {
   }
 
   return (
-    <section className="task-details-card">
-      <h2>{t('scheduleUi.title')}</h2>
+    <div className="task-schedule-editor">
+      <h3 className="task-schedule-editor-title">{t('scheduleUi.title')}</h3>
       <p className="task-details-muted">{t('scheduleUi.description')}</p>
       {error && <p className="page-error" role="alert">{error}</p>}
       {slots.length === 0 && <p>{t('scheduleUi.empty')}</p>}
@@ -125,6 +125,6 @@ export default function TaskScheduleEditor({ definitionId, onChanged }) {
         </label>
         <button className="task-action-button primary" disabled={pending} type="submit">{t('scheduleUi.add')}</button>
       </form>
-    </section>
+    </div>
   )
 }
