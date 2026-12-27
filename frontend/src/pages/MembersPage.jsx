@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { getWorkspaceMembers, createWorkspaceMember, updateWorkspaceMember, deleteWorkspaceMember, getWorkspaceRoles } from '../api/workspaceApi'
 import MemberEditor from '../components/MemberEditor'
+import CreateFamilyButton from '../components/CreateFamilyButton'
 import FamilyAvatar from '../components/FamilyAvatar'
 import EntityMedia from '../components/EntityMedia'
 import { createMemberAccount, issueMemberEmailInvitation } from '../api/accountApi'
@@ -451,15 +452,15 @@ function MembersPage() {
           })}
         </h2>
 
-        {canManageMembers && (
-          <button
-            type="button"
-            className="add-member-button"
-            onClick={() => { setError(''); setEditingMember(null) }}
-          >
-            {t('workspace.addMember')}
-          </button>
-        )}
+        <div className="family-page-actions">
+          <CreateFamilyButton />
+          {canManageMembers && (
+            <button type="button" className="add-member-button"
+              onClick={() => { setError(''); setEditingMember(null) }}>
+              {t('workspace.addMember')}
+            </button>
+          )}
+        </div>
       </div>
 
       {loading && (

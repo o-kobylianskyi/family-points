@@ -5,6 +5,7 @@ import { useAuth } from '../context/authContextValue'
 import { getWorkspaceMembers } from '../api/workspaceApi'
 import { changeOwnPassword, createMemberAccount, getWorkspaceAccounts, resetMemberPassword, updateMemberAccount } from '../api/accountApi'
 import RoleCatalogSettings from '../components/RoleCatalogSettings'
+import CreateFamilyButton from '../components/CreateFamilyButton'
 import CurrencyFormsSettings from '../components/CurrencyFormsSettings'
 import GoogleAccountLink from '../components/GoogleAccountLink'
 import GooglePasswordSetup from '../components/GooglePasswordSetup'
@@ -183,8 +184,13 @@ function SettingsPage() {
   }
 
   return <>
-    <h1>{t('settings.title')}</h1>
-    <p>{t('settings.description')}</p>
+    <div className="family-settings-heading">
+      <div>
+        <h1>{t('settings.title')}</h1>
+        <p>{t('settings.description')}</p>
+      </div>
+      <CreateFamilyButton />
+    </div>
     {(currentUser.permissions?.includes('MANAGE_WORKSPACE') || currentUser.permissions?.includes('ADMIN_OVERRIDE')) &&
       <section className="settings-section settings-template-library">
         <h2>{({uk:'Бібліотека шаблонів',de:'Vorlagenbibliothek',en:'Template library',ru:'Библиотека шаблонов'})[i18n.language.split('-')[0]] || 'Template library'}</h2>
