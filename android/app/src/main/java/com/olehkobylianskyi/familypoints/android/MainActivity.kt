@@ -688,6 +688,13 @@ class MainActivity : ComponentActivity() {
                             onLanguageChange = changeLanguage,
                             onLogout = logout,
                             onNavigate = navigate,
+                            onOpenTask = { definitionId, date, slotKey ->
+                                selectedTaskDefinitionId = definitionId
+                                selectedTaskDate = date
+                                selectedTaskSlotKey = slotKey
+                                taskDetailsReturnDestination = AppDestination.DASHBOARD
+                                destination = AppDestination.TASK_DETAILS
+                            },
                             onUnauthorized = unauthorized
                         )
                     }
