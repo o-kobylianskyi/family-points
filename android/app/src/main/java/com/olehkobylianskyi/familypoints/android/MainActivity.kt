@@ -385,6 +385,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 var selectedTaskSlotKey by remember { mutableStateOf("default") }
+                var taskDetailsReturnDestination by remember { mutableStateOf(AppDestination.TASKS) }
+                var selectedCalendarDate by remember { mutableStateOf(java.time.LocalDate.now().toString()) }
 
                 var selectedTaskInstanceId by remember {
                     mutableStateOf<Long?>(null)
@@ -684,7 +686,20 @@ class MainActivity : ComponentActivity() {
                     }
 
                     destination == AppDestination.CALENDAR -> {
-                        CalendarScreen(language = language, currentUser = currentUser, onUnauthorized = unauthorized)
+                        CalendarScreen(
+                            language = language,
+                            currentUser = currentUser,
+                            initialDate = selectedCalendarDate,
+                            onOpenTask = { definitionId, date, slotKey ->
+                                selectedTaskDefinitionId = definitionId
+                                selectedTaskDate = date
+                                selectedTaskSlotKey = slotKey
+                                selectedCalendarDate = date
+                                taskDetailsReturnDestination = AppDestination.CALENDAR
+                                destination = AppDestination.TASK_DETAILS
+                            },
+                            onUnauthorized = unauthorized
+                        )
                     }
 
                     destination == AppDestination.TASKS -> {
@@ -706,6 +721,7 @@ class MainActivity : ComponentActivity() {
                                 selectedTaskDefinitionId = definitionId
                                 selectedTaskDate = date
                                 selectedTaskSlotKey = slotKey
+                                taskDetailsReturnDestination = AppDestination.TASKS
                                 destination = AppDestination.TASK_DETAILS
                             },
                             onCreateTask = {
@@ -733,7 +749,7 @@ class MainActivity : ComponentActivity() {
                                 onLogout = logout,
                                 onNavigate = navigate,
                                 onBack = {
-                                    destination = AppDestination.TASKS
+                                    destination = taskDetailsReturnDestination
                                 },
                                 onOpenTask = { childId, date ->
                                     selectedTaskDefinitionId = childId
