@@ -57,3 +57,11 @@ Review `AGENTS.md`, project state, impact register, architecture decisions, Andr
 - No API/backend/database changes. No tests, Gradle build, CI, emulator or device verification was run. Pull current `main`, sync and build in Android Studio, then verify wheel snapping, no-time clear, and calendar-prefilled time.
 
 - Follow-up: screenshot review exposed missing commas after the four localized `dueTimeHint` named arguments; fixed in `CreateTaskStrings.kt`, source commit `7c7d3ebcdfbf1166479210ef5726513df529b456`. No local Gradle build run; sync `main` and rebuild to verify.
+
+
+## 2026-12-27 Android task editing parity
+
+- Web has a management action when backend permissions report `canManage=true`; edit form is prefilled and calls the existing task-definition PUT endpoint. Android details had no edit action or update route.
+- Added localized Edit to Android's management section, routed to the existing task form with task/participant values populated, then used the existing server PUT endpoint and returned to details. Editing excludes its own title from duplicate checks and hides template selection.
+- Latest source commit: `f85228cb79368673f4fa17bdb6d4423dd8f189dd`. Source commits in this batch: `378ec61cbd8d0e373eb4ef05473e72dd367f7105`, `a4e665294b5ca301dc3a2746a5b3105d4030807a`, `49e52868b1cfedc68407698a51ae6932250cb857`, `bf6eeefd74d8e9d92327d307eeb8519dcdf967aa`, `03053853e3ee29356ab89dd228eebe1511a3cf06`, `b37f5d9f8f0dde3ab1fd4f7a0aa952fdbbbf7113`, `8cdd81b58b5052ce861e6f178697cd3d9dd140a1`, `f85228cb79368673f4fa17bdb6d4423dd8f189dd`.
+- No backend contract/database changes. No tests, Gradle build, CI, emulator or device verification. Next: pull `main`, build, confirm only managers see Edit, edit/save a task, and verify return to the same details/calendar context with refreshed values.
