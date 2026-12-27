@@ -127,7 +127,7 @@ function detectEconomyPreset(task) {
 function CreateTaskModal(props) {
   const { currentUser } = useAuth()
   const identityKey = [currentUser?.accountId ?? currentUser?.userId ?? currentUser?.id,
-    currentUser?.workspaceId, currentUser?.memberId, props.initialTask?.id ?? 'new'].join(':')
+    currentUser?.workspaceId, currentUser?.memberId, props.initialTask?.id ?? 'new', props.initialDate ?? '', props.initialDueTime ?? ''].join(':')
   return <CreateTaskModalContent key={identityKey} {...props} />
 }
 
@@ -142,6 +142,8 @@ function CreateTaskModalContent({
   parentTaskDefinitionId = null,
   parentTaskTitle = null,
   initialTemplateId = null,
+  initialDate = null,
+  initialDueTime = null,
 }) {
   const { t, i18n } = useTranslation()
   const { currentUser, getAccessToken } = useAuth()
@@ -206,14 +208,14 @@ function CreateTaskModalContent({
     useState(initialTask?.recurrenceType ?? 'ONCE')
 
   const [startDate, setStartDate] =
-    useState(initialTask?.startDate ?? getTodayLocalDate())
+    useState(initialTask?.startDate ?? initialDate ?? getTodayLocalDate())
 
   const [endDate, setEndDate] = useState(initialTask?.endDate ?? '')
   const [recurrenceDayOfWeek, setRecurrenceDayOfWeek] =
     useState(String(initialTask?.recurrenceDayOfWeek ?? 1))
   const [recurrenceDayOfMonth, setRecurrenceDayOfMonth] =
     useState(String(initialTask?.recurrenceDayOfMonth ?? 1))
-  const [dueTime, setDueTime] = useState(initialTask?.dueTime?.slice?.(0, 5) ?? '')
+  const [dueTime, setDueTime] = useState(initialTask?.dueTime?.slice?.(0, 5) ?? initialDueTime ?? '')
   const [timePickerOpen, setTimePickerOpen] = useState(false)
   const [pickerHour, setPickerHour] = useState('18')
   const [pickerMinute, setPickerMinute] = useState('00')
