@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getRewardPurchaseOperationReceipt } from '../api/rewardApi'
+import { observeWorkspaceEpoch } from '../api/client.js'
 import { inspectPendingRewardPurchase } from '../utils/rewardPurchaseReconciliation'
 import { readRewardPurchaseIntent, rewardPurchaseIntentKey } from '../utils/rewardPurchaseIntent'
 import { rewardRecoveryCopy, rewardRecoveryStatusMessage } from '../utils/rewardPurchaseRecoveryCopy'
@@ -50,11 +51,13 @@ export default function RewardPurchaseRecoveryPanel({
     const current = generation.current
     setChecking(true)
     try {
+      const accessToken = getAccessToken()
       const reviewed = await inspectPendingRewardPurchase({
         storage: sessionStorage,
-        accountId, workspaceId, memberId,
+        accountId, workspaceId, memberId, accessToken,
+        epochObserver: observeWorkspaceEpoch,
         receiptFetcher: (family, operationId) =>
-          getRewardPurchaseOperationReceipt(getAccessToken(), family, operationId),
+          getRewardPurchaseOperationReceipt(accessToken, family, operationId),
       })
       if (current === generation.current) setResult(reviewed)
     } catch {
@@ -81,6 +84,7 @@ export default function RewardPurchaseRecoveryPanel({
       </div>
       <p>{copy.operation}: <code>{pending.operationId}</code></p>
       {pending.version === 2 && <p>{copy.originalPrice}: {pending.expectedPriceAmount} {pending.expectedPointTypeCode}</p>}
+      {Number.isSafeInteger(pending.dataEpoch) && <p>{copy.originalEpoch}: {pending.dataEpoch}</p>}
       {pending.version === 1 && <p role="alert">{copy.legacy}</p>}
       <p role="status">
         {copy.status}: {rewardRecoveryStatusMessage(state, result?.receipt, language)}

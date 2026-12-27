@@ -8,7 +8,7 @@ import {
 test('four full locales cover each recovery and purchase hold message', () => {
   const required = [
     'heading', 'check', 'checking', 'unknown', 'unavailable', 'auth',
-    'conflict', 'confirmed', 'redeemed', 'cancelled', 'blocked', 'operation', 'status', 'legacy', 'originalPrice'
+    'conflict', 'confirmed', 'redeemed', 'cancelled', 'blocked', 'operation', 'status', 'legacy', 'originalPrice', 'originalEpoch', 'epochMissing', 'epochChanged', 'epochUnavailable'
   ]
   for (const language of ['uk', 'ru', 'de', 'en']) {
     assert.deepEqual(Object.keys(rewardRecoveryMessages[language]).sort(), [...required].sort())
@@ -26,6 +26,9 @@ test('four full locales cover each recovery and purchase hold message', () => {
       rewardRecoveryMessages[language].conflict)
     assert.equal(rewardRecoveryStatusMessage('LEGACY_SNAPSHOT_MISSING_HOLD', null, language),
       rewardRecoveryMessages[language].legacy)
+    assert.equal(rewardRecoveryStatusMessage('DATA_EPOCH_MISSING_HOLD', null, language), rewardRecoveryMessages[language].epochMissing)
+    assert.equal(rewardRecoveryStatusMessage('DATA_EPOCH_CHANGED_HOLD', null, language), rewardRecoveryMessages[language].epochChanged)
+    assert.equal(rewardRecoveryStatusMessage('DATA_EPOCH_UNAVAILABLE_HOLD', null, language), rewardRecoveryMessages[language].epochUnavailable)
     assert.equal(rewardRecoveryStatusMessage('UNKNOWN_NO_REPLAY', null, language),
       rewardRecoveryMessages[language].unknown)
   }
@@ -39,7 +42,9 @@ test('recovery panel is explicitly read-only and scoped per user/family/member w
   assert.match(panel, /readRewardPurchaseIntent\(sessionStorage, scope\)/)
   assert.match(panel, /inspectPendingRewardPurchase\(/)
   assert.match(panel, /receiptFetcher: \(family, operationId\)/)
-  assert.match(panel, /getRewardPurchaseOperationReceipt\(getAccessToken\(\), family, operationId\)/)
+  assert.match(panel, /epochObserver: observeWorkspaceEpoch/)
+  assert.match(panel, /getRewardPurchaseOperationReceipt\(accessToken, family, operationId\)/)
+  assert.match(panel, /pending\.dataEpoch/)
   assert.match(panel, /generation\.current/)
   assert.ok(panel.includes('pending.expectedPriceAmount'))
   assert.ok(panel.includes('pending.expectedPointTypeCode'))

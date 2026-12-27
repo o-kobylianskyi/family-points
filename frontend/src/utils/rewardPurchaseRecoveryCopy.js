@@ -15,6 +15,10 @@ export const rewardRecoveryMessages = {
     status: 'Стан квитанції',
     legacy: 'Збережено стару операцію без початкової ціни й типу балів. UUID не змінюється; автоматичне підтвердження та повторне придбання заблоковані.',
     originalPrice: 'Початкова вартість',
+    originalEpoch: 'Версія даних сім’ї',
+    epochMissing: 'У старому записі немає версії даних сім’ї. Квитанцію автоматично не підтверджено; потрібна перевірка.',
+    epochChanged: 'Версія даних сім’ї змінилася після створення покупки. Квитанцію автоматично не підтверджено; потрібна перевірка.',
+    epochUnavailable: 'Не вдалося перевірити версію даних сім’ї. Квитанцію автоматично не підтверджено; спробуйте пізніше.',
 
   },
   ru: {
@@ -33,6 +37,10 @@ export const rewardRecoveryMessages = {
     status: 'Статус квитанции',
     legacy: 'Сохранена старая операция без исходной цены и типа баллов. UUID не меняется; автоматическое подтверждение и повторная покупка заблокированы.',
     originalPrice: 'Исходная стоимость',
+    originalEpoch: 'Версия данных семьи',
+    epochMissing: 'В старой записи нет версии данных семьи. Квитанция автоматически не подтверждена; требуется проверка.',
+    epochChanged: 'Версия данных семьи изменилась после создания покупки. Квитанция автоматически не подтверждена; требуется проверка.',
+    epochUnavailable: 'Не удалось проверить версию данных семьи. Квитанция автоматически не подтверждена; попробуйте позже.',
 
   },
   de: {
@@ -51,6 +59,10 @@ export const rewardRecoveryMessages = {
     status: 'Belegstatus',
     legacy: 'Alter Vorgang ohne ursprünglichen Preis und Punkttyp erhalten. UUID bleibt unverändert; automatische Bestätigung und erneuter Kauf sind gesperrt.',
     originalPrice: 'Ursprünglicher Preis',
+    originalEpoch: 'Familien-Datenversion',
+    epochMissing: 'Der alten Speicherung fehlt die Familien-Datenversion. Der Beleg wurde nicht automatisch bestätigt; Prüfung erforderlich.',
+    epochChanged: 'Die Familien-Datenversion hat sich seit dem Kauf geändert. Der Beleg wurde nicht automatisch bestätigt; Prüfung erforderlich.',
+    epochUnavailable: 'Die Familien-Datenversion konnte nicht geprüft werden. Der Beleg wurde nicht automatisch bestätigt; später erneut versuchen.',
 
   },
   en: {
@@ -67,7 +79,12 @@ export const rewardRecoveryMessages = {
     blocked: 'Reward purchases are disabled until the security review is complete.',
     operation: 'Operation',
     status: 'Receipt status',
-    legacy: 'Previous operation lacks the original price and point type. UUID is preserved; automatic confirmation and another purchase remain blocked.',    originalPrice: 'Original price',
+    legacy: 'Previous operation lacks the original price and point type. UUID is preserved; automatic confirmation and another purchase remain blocked.',
+    originalPrice: 'Original price',
+    originalEpoch: 'Family data version',
+    epochMissing: 'The old record has no family data version. The receipt was not confirmed automatically; review is required.',
+    epochChanged: 'The family data version changed after this purchase was created. The receipt was not confirmed automatically; review is required.',
+    epochUnavailable: 'The family data version could not be checked. The receipt was not confirmed automatically; try again later.',
 
   },
 }
@@ -83,6 +100,9 @@ export function rewardRecoveryStatusMessage(status, receipt, language) {
   }
   if (status === 'HISTORICAL_PURCHASE_CANCELLED_HOLD') return copy.cancelled
   if (status === 'LEGACY_SNAPSHOT_MISSING_HOLD') return copy.legacy
+  if (status === 'DATA_EPOCH_MISSING_HOLD') return copy.epochMissing
+  if (status === 'DATA_EPOCH_CHANGED_HOLD') return copy.epochChanged
+  if (status === 'DATA_EPOCH_UNAVAILABLE_HOLD') return copy.epochUnavailable
   if (status === 'AUTH_REQUIRED_NO_REPLAY') return copy.auth
   if (status === 'CONFLICT_NO_REPLAY') return copy.conflict
   if (status === 'NOT_FOUND_NO_REPLAY' || status === 'READ_UNAVAILABLE_NO_REPLAY') return copy.unavailable

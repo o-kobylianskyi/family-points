@@ -16,7 +16,7 @@ const storage = {
 test('future purchase intent uses one immutable UUID per scoped member and cannot overwrite unresolved intent', () => {
   values.clear()
   const intent = makeRewardPurchaseIntent({
-    accountId: 'parent', workspaceId: 13, memberId: 4, rewardId: 45, operationId: uuid, expectedPointTypeId: 3, expectedPointTypeCode: 'POINTS', expectedPriceAmount: 10
+    accountId: 'parent', workspaceId: 13, memberId: 4, rewardId: 45, operationId: uuid, expectedPointTypeId: 3, expectedPointTypeCode: 'POINTS', expectedPriceAmount: 10, dataEpoch: 7
   })
   assert.equal(Object.isFrozen(intent), true)
   assert.equal(intent.state, 'UNKNOWN')
@@ -38,7 +38,7 @@ test('malformed, wrong-scope and non-UUID operations fail closed without network
     accountId: 'parent', workspaceId: 13, memberId: 4, rewardId: -1, operationId: uuid
   }), /INVALID_PURCHASE_INTENT/)
   const record = makeRewardPurchaseIntent({
-    accountId: 'parent', workspaceId: 13, memberId: 4, rewardId: 45, operationId: uuid, expectedPointTypeId: 3, expectedPointTypeCode: 'POINTS', expectedPriceAmount: 10
+    accountId: 'parent', workspaceId: 13, memberId: 4, rewardId: 45, operationId: uuid, expectedPointTypeId: 3, expectedPointTypeCode: 'POINTS', expectedPriceAmount: 10, dataEpoch: 7
   })
   values.set(record.scope, JSON.stringify({ ...record, workspaceId: 14 }))
   assert.equal(readRewardPurchaseIntent(storage, record.scope), null)
@@ -55,16 +55,17 @@ test('journal is only a standalone helper and cannot silently send purchases bef
 test('v2 financial snapshot is required and original free-price intent is immutable', () => {
   values.clear()
   const args = { accountId: 'parent', workspaceId: 13, memberId: 4, rewardId: 45,
-    operationId: uuid, expectedPointTypeId: 3, expectedPointTypeCode: 'POINTS', expectedPriceAmount: 0 }
+    operationId: uuid, expectedPointTypeId: 3, expectedPointTypeCode: 'POINTS', expectedPriceAmount: 0, dataEpoch: 7 }
   for (const overrides of [
     { expectedPointTypeId: undefined }, { expectedPointTypeId: 0 },
     { expectedPointTypeCode: '' }, { expectedPointTypeCode: undefined },
     { expectedPriceAmount: -1 }, { expectedPriceAmount: '0' },
-    { expectedPriceAmount: undefined }
+    { expectedPriceAmount: undefined }, { dataEpoch: undefined }, { dataEpoch: -1 }, { dataEpoch: 1.5 }
   ]) assert.throws(() => makeRewardPurchaseIntent({ ...args, ...overrides }), /INVALID_PURCHASE_INTENT/)
   const free = makeRewardPurchaseIntent(args)
   assert.equal(free.version, 2)
   assert.equal(free.expectedPriceAmount, 0)
+  assert.equal(free.dataEpoch, 7)
   assert.equal(free.expectedPointTypeId, 3)
   saveRewardPurchaseIntent(storage, free)
   const saved = values.get(free.scope)
@@ -86,7 +87,7 @@ test('legacy v1 UNKNOWN UUID is retained byte-for-byte, never silently rewritten
   assert.throws(() => saveRewardPurchaseIntent(storage, legacy), /INVALID_PURCHASE_INTENT/)
   assert.equal(values.get(scope), original)
   const newPurchase = makeRewardPurchaseIntent({ ...legacy, expectedPointTypeId: 3,
-    expectedPointTypeCode: 'POINTS', expectedPriceAmount: 10 })
+    expectedPointTypeCode: 'POINTS', expectedPriceAmount: 10, dataEpoch: 7 })
   assert.throws(() => saveRewardPurchaseIntent(storage, newPurchase), /PURCHASE_INTENT_ALREADY_PENDING/)
   assert.equal(values.get(scope), original)
 })
@@ -95,7 +96,7 @@ test('damaged v2 price/type snapshots fail closed without destroying original st
   values.clear()
   const intent = makeRewardPurchaseIntent({ accountId: 'parent', workspaceId: 13,
     memberId: 4, rewardId: 45, operationId: uuid, expectedPointTypeId: 3,
-    expectedPointTypeCode: 'POINTS', expectedPriceAmount: 10 })
+    expectedPointTypeCode: 'POINTS', expectedPriceAmount: 10, dataEpoch: 7 })
   for (const broken of [
     { expectedPriceAmount: null }, { expectedPriceAmount: 11.5 },
     { expectedPointTypeId: 0 }, { expectedPointTypeCode: '' }

@@ -16,7 +16,7 @@ const storage = {
 }
 const intent = makeRewardPurchaseIntent({
   accountId: 'parent', workspaceId: 13, memberId: 7,
-  rewardId: 45, operationId: uuid, expectedPointTypeId: 3, expectedPointTypeCode: 'POINTS', expectedPriceAmount: 10
+  rewardId: 45, operationId: uuid, expectedPointTypeId: 3, expectedPointTypeCode: 'POINTS', expectedPriceAmount: 10, dataEpoch: 7
 })
 const validBody = {
   operationId: uuid, replayed: true,
@@ -28,21 +28,28 @@ function setup() {
   saveRewardPurchaseIntent(storage, intent)
   return keys.get(intent.scope)
 }
-const input = fetcher => ({
-  storage, accountId: 'parent', workspaceId: 13, memberId: 7,
-  receiptFetcher: fetcher
+const input = (fetcher, epochObserver = async () => 7) => ({
+  storage, accountId: 'parent', workspaceId: 13, memberId: 7, accessToken: 'offline-test-token',
+  epochObserver, receiptFetcher: fetcher
 })
 
-test('receipt inspection is read-only, uses original UUID and confirms only authenticated matching body', async () => {
+test('receipt inspection checks the same saved dataEpoch before and after GET before confirmation', async () => {
   const before = setup()
   let calls = 0
+  let epochCalls = 0
   const result = await inspectPendingRewardPurchase(input(async (workspaceId, operationId) => {
     calls++
     assert.equal(workspaceId, 13)
     assert.equal(operationId, uuid)
     return { status: 200, body: validBody }
+  }, async (token, workspaceId) => {
+    epochCalls++
+    assert.equal(token, 'offline-test-token')
+    assert.equal(workspaceId, 13)
+    return 7
   }))
   assert.equal(calls, 1)
+  assert.equal(epochCalls, 2)
   assert.equal(result.status, 'CONFIRMED_PURCHASE')
   assert.equal(result.receipt.purchase.priceAmount, 10)
   assert.equal(result.receipt.purchase.status, 'READY')
@@ -202,4 +209,53 @@ test('price drift and point type change in receipt leave v2 UNKNOWN without a se
     assert.equal(result.receipt, null)
     assert.equal(keys.get(intent.scope), before)
   }
+})
+
+test('changed dataEpoch holds before receipt GET and preserves the original intent', async () => {
+  const before = setup()
+  let gets = 0
+  let epochCalls = 0
+  const result = await inspectPendingRewardPurchase(input(async () => {
+    gets++
+    return { status: 200, body: validBody }
+  }, async () => { epochCalls++; return 8 }))
+  assert.equal(result.status, 'DATA_EPOCH_CHANGED_HOLD')
+  assert.equal(result.receipt, null)
+  assert.equal(gets, 0)
+  assert.equal(epochCalls, 1)
+  assert.equal(keys.get(intent.scope), before)
+})
+
+test('dataEpoch change while receipt GET is in flight holds instead of confirming', async () => {
+  const before = setup()
+  let gets = 0
+  const observedEpochs = [7, 8]
+  const result = await inspectPendingRewardPurchase(input(async () => {
+    gets++
+    return { status: 200, body: validBody }
+  }, async () => observedEpochs.shift()))
+  assert.equal(gets, 1)
+  assert.equal(result.status, 'DATA_EPOCH_CHANGED_HOLD')
+  assert.equal(result.receipt, null)
+  assert.equal(keys.get(intent.scope), before)
+})
+
+test('old v2 intent without dataEpoch stays visible and held without epoch or receipt request', async () => {
+  keys.clear()
+  const oldV2 = { ...intent }
+  delete oldV2.dataEpoch
+  const original = JSON.stringify(oldV2)
+  keys.set(intent.scope, original)
+  let epochCalls = 0
+  let receiptCalls = 0
+  const result = await inspectPendingRewardPurchase(input(async () => {
+    receiptCalls++
+    return { status: 200, body: validBody }
+  }, async () => { epochCalls++; return 7 }))
+  assert.equal(result.status, 'DATA_EPOCH_MISSING_HOLD')
+  assert.equal(result.receipt, null)
+  assert.equal(result.intent.operationId, uuid)
+  assert.equal(epochCalls, 0)
+  assert.equal(receiptCalls, 0)
+  assert.equal(keys.get(intent.scope), original)
 })

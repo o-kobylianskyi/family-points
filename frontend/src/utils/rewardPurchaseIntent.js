@@ -1,5 +1,5 @@
 // Durable local UNKNOWN intent, not a financial ledger. This module makes no POST.
-// v2 adds the immutable original point-unit and price snapshot matching Android.
+// v2 records the immutable workspace epoch and original point-unit/price snapshot.
 // Existing v1 journals are retained for read-only manual review; never upgrade
 // or fabricate their missing financial snapshot from a mutable catalog.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -29,9 +29,10 @@ function validBase(value, scope) {
 
 export function makeRewardPurchaseIntent({
   accountId, workspaceId, memberId, rewardId, operationId,
-  expectedPointTypeId, expectedPointTypeCode, expectedPriceAmount,
+  expectedPointTypeId, expectedPointTypeCode, expectedPriceAmount, dataEpoch,
 }) {
   if (!UUID.test(String(operationId)) || !positiveId(Number(rewardId)) ||
+      !nonNegative(dataEpoch) ||
       !snapshotValid({ expectedPointTypeId, expectedPointTypeCode, expectedPriceAmount })) {
     throw new Error('INVALID_PURCHASE_INTENT')
   }
@@ -39,7 +40,7 @@ export function makeRewardPurchaseIntent({
   return Object.freeze({
     version: 2, scope, accountId: String(accountId), workspaceId: Number(workspaceId),
     memberId: Number(memberId), rewardId: Number(rewardId), operationId: String(operationId),
-    expectedPointTypeId, expectedPointTypeCode, expectedPriceAmount, state: 'UNKNOWN',
+    expectedPointTypeId, expectedPointTypeCode, expectedPriceAmount, dataEpoch, state: 'UNKNOWN',
   })
 }
 
@@ -58,7 +59,7 @@ export function readRewardPurchaseIntent(storage, scope) {
 export function saveRewardPurchaseIntent(storage, intent) {
   if (!intent || intent.version !== 2 ||
       intent.scope !== rewardPurchaseIntentKey(intent.accountId, intent.workspaceId, intent.memberId) ||
-      !validBase(intent, intent.scope) || !snapshotValid(intent)) {
+      !validBase(intent, intent.scope) || !snapshotValid(intent) || !nonNegative(intent.dataEpoch)) {
     throw new Error('INVALID_PURCHASE_INTENT')
   }
   // An unresolved UUID from either v1 or v2 must never be replaced or cleared.
