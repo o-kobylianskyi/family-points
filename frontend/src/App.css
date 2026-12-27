@@ -2133,6 +2133,8 @@ input {
 .task-details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .task-details-card { padding: 22px; border: 1px solid #e0e4ee; border-radius: 14px; background: white; }
 .task-details-card h2 { margin: 0 0 18px; font-size: 18px; }
+.task-schedule-editor { margin-top:20px; padding-top:18px; border-top:1px solid var(--fp-border); }
+.task-schedule-editor-title { margin:0 0 14px; font-size:16px; }
 .task-details-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 28px; margin: 0; }
 .task-details-fields div { min-width: 0; }
 .task-details-fields dt { margin-bottom: 4px; color: #8a91a5; font-size: 12px; }
@@ -4574,7 +4576,7 @@ button:focus-visible {
   border-color: var(--fp-border);
 }
 [data-theme="dark"] .task-details-page :is(
-  .task-details-header h1, .task-details-card h2,
+  .task-details-header h1, .task-details-card h2, .task-schedule-editor-title,
   .task-details-fields dd, .task-details-subtask
 ) { color: var(--fp-text); }
 [data-theme="dark"] .task-details-page :is(
