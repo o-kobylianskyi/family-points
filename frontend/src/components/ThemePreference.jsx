@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { applyTheme } from '../utils/theme'
 
 const KEY = 'familypoints.theme.preference'
@@ -23,6 +24,8 @@ export function ThemeInitializer() {
 }
 
 export default function ThemePreference() {
+  const { i18n } = useTranslation()
+  const words = ({ uk:['Оформлення','Виберіть тему FamilyPoints. Налаштування зберігається в цьому браузері.','Як у системі','Світла','Темна'], ru:['Оформление','Выберите тему FamilyPoints. Настройка сохраняется в этом браузере.','Как в системе','Светлая','Тёмная'], de:['Darstellung','Wählen Sie das FamilyPoints-Design. Die Einstellung wird in diesem Browser gespeichert.','System','Hell','Dunkel'], en:['Appearance','Choose the FamilyPoints theme. Your preference is saved in this browser.','System','Light','Dark'] })[i18n.language.split('-')[0]] || ['Appearance','Choose the FamilyPoints theme. Your preference is saved in this browser.','System','Light','Dark']
   const [mode, setMode] = useState(savedMode)
   const choose = (next) => {
     setMode(next)
@@ -30,13 +33,13 @@ export default function ThemePreference() {
     applyTheme(next)
   }
   return <section className="settings-section">
-    <h2>Оформлення / Appearance</h2>
-    <p>Виберіть тему FamilyPoints. Налаштування зберігається в цьому браузері.</p>
-    <div className="fp-theme-options" role="group" aria-label="Тема застосунку">
+    <h2>{words[0]}</h2>
+    <p>{words[1]}</p>
+    <div className="fp-theme-options" role="group" aria-label={words[0]}>
       {[
-        ['system', 'Як у системі / System'],
-        ['light', 'Світла / Light'],
-        ['dark', 'Темна / Dark'],
+        ['system', words[2]],
+        ['light', words[3]],
+        ['dark', words[4]],
       ].map(([value, label]) => <label key={value}>
         <input type="radio" name="fp-theme" value={value}
           checked={mode === value} onChange={() => choose(value)} />
