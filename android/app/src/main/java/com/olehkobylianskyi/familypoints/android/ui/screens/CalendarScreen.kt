@@ -79,10 +79,13 @@ fun CalendarScreen(
     events: List<AgendaEventUi> = emptyList(),
     projectionLoaded: Boolean = false,
     currentUser: CurrentUserResponse? = null,
+    initialDate: String? = null,
     onOpenTask: (Long, String, String) -> Unit = { _, _, _ -> },
     onUnauthorized: () -> Unit = {}
 ) {
-    var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+    var selectedDate by remember(currentUser?.workspaceId, initialDate) {
+        mutableStateOf(initialDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: LocalDate.now())
+    }
     var mode by remember { mutableStateOf(CalendarMode.DAY) }
     var kind by remember { mutableStateOf(CalendarKind.ALL) }
     val context = LocalContext.current
