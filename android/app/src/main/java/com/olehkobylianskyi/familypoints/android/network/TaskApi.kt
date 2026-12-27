@@ -14,6 +14,7 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -110,6 +111,14 @@ interface TaskApi {
         @Query("date") date: String,
         @Query("memberId") memberId: Long
     ): TaskInstanceResponse
+
+    @PUT("workspaces/{workspaceId}/tasks/definitions/{definitionId}")
+    suspend fun updateDefinition(
+        @Header("Authorization") authorization: String,
+        @Path("workspaceId") workspaceId: Long,
+        @Path("definitionId") definitionId: Long,
+        @Body request: com.olehkobylianskyi.familypoints.android.data.TaskDefinitionCreateRequest
+    ): TaskDefinitionResponse
 
     @GET("workspaces/{workspaceId}/tasks/definitions/{definitionId}")
     suspend fun getDefinition(
