@@ -35,3 +35,15 @@ Read `AGENTS.md`, `docs/coordination/PROJECT_STATE.md`, `IMPACT_REGISTER.md`, `A
 
 - Source commit `72aff4fb633cd694932c04a8e38c88ef27355205` hides the one-family workspace switcher. Together with calendar task navigation, latest Android source commit is `72aff4fb633cd694932c04a8e38c88ef27355205`.
 - No tests/build were run. Pull `main` and verify calendar task tap/back and one-family/multi-family switcher visibility.
+
+
+## 2026-12-27 calendar add-flow follow-up
+
+- Web reference reviewed: `frontend/src/pages/CalendarPage.jsx`, `frontend/src/pages/CalendarPage.css`, `frontend/src/components/CreateTaskModal.jsx`. It selects an hour, shows a plus at the upper right, opens Task/Event choices, prefills task date/time, and keeps Event disabled until its API is available.
+- Android source commits: `f9a8554`, `96ecab2`, `b3beba9`, `a2f3deb`. Day timeline has selectable hour rows, collapsed empty intervals, expand controls, and a top-aligned add menu. Task routes to existing CreateTaskScreen with selected date and deadline; cancel/create returns to Calendar at that date. Event is disabled to match Web. Existing tap-to-open task details remains connected.
+- Reviewed Backend main commit `6826aa3e0862de8fc56bfcf584567df4d91a670a` (updated default deadline projection); Android consumes the same calendar DTO, no new API contract.
+- No build/tests/CI/device verification run. Latest reviewed main before this handoff: `6826aa3e0862de8fc56bfcf584567df4d91a670a`; pull current `main`, build and manually verify the listed flow.
+
+## Ready-to-paste continuation update
+
+Review `AGENTS.md`, project state, impact register, architecture decisions, Android log and this handoff; check latest `main`. On the Windows checkout, pull and run the Android app. Verify: (1) tap hour/time highlights row and plus stays top-right, (2) choose Task and see date/deadline prefilled, (3) cancel or create returns to the selected day, (4) Event is disabled with API-unavailable reason, and (5) tapping a task card opens details and Back returns to Calendar. Do not claim PASS before actual build/device evidence. No backend/API work is needed for this UI parity change.
