@@ -97,3 +97,11 @@
   .fp-cal-add-hour{right:6px;width:32px;height:32px}
   .fp-cal-hour-actions{right:42px;width:min(220px,calc(100% - 48px))}
 }
+
+/* Day timeline intervals span their duration and share width only while overlapping. */
+.fp-cal-hour{height:52px;min-height:52px;overflow:visible;position:relative}
+.fp-cal-hour-content{height:52px;min-height:52px;padding:0;display:block;overflow:visible}
+.fp-cal-hour-events{position:absolute;inset:0;display:block;pointer-events:none}
+.fp-cal-hour-events .fp-cal-event{pointer-events:auto;max-width:none;min-height:28px;box-sizing:border-box;overflow:hidden}
+.fp-cal-add-hour{top:7px;z-index:5}
+.fp-cal-hour-actions{z-index:6}

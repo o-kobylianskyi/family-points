@@ -145,6 +145,8 @@ function CreateTaskModalContent({
   initialTemplateId = null,
   initialDate = null,
   initialDueTime = null,
+  initialScheduledStartTime = null,
+  initialScheduledEndTime = null,
   onScheduleChanged,
 }) {
   const { t, i18n } = useTranslation()
@@ -217,7 +219,9 @@ function CreateTaskModalContent({
     useState(String(initialTask?.recurrenceDayOfWeek ?? 1))
   const [recurrenceDayOfMonth, setRecurrenceDayOfMonth] =
     useState(String(initialTask?.recurrenceDayOfMonth ?? 1))
-  const [dueTime, setDueTime] = useState(initialTask?.dueTime?.slice?.(0, 5) ?? initialDueTime ?? '')
+  const [dueTime, setDueTime] = useState(initialTask?.dueTime?.slice?.(0, 5) ?? '')
+  const [scheduledStartTime, setScheduledStartTime] = useState(initialTask?.scheduledStartTime?.slice?.(0, 5) ?? initialScheduledStartTime ?? '09:00')
+  const [scheduledEndTime, setScheduledEndTime] = useState(initialTask?.scheduledEndTime?.slice?.(0, 5) ?? initialScheduledEndTime ?? '10:00')
   const [timePickerOpen, setTimePickerOpen] = useState(false)
   const [pickerHour, setPickerHour] = useState('18')
   const [pickerMinute, setPickerMinute] = useState('00')
@@ -446,6 +450,8 @@ function CreateTaskModalContent({
       if (Number.isInteger(d.recurrenceDayOfWeek)) setRecurrenceDayOfWeek(String(d.recurrenceDayOfWeek))
       if (Number.isInteger(d.recurrenceDayOfMonth)) setRecurrenceDayOfMonth(String(d.recurrenceDayOfMonth))
       if (d.dueTime) setDueTime(d.dueTime.slice(0,5))
+      if (d.scheduledStartTime) setScheduledStartTime(d.scheduledStartTime.slice(0,5))
+      if (d.scheduledEndTime) setScheduledEndTime(d.scheduledEndTime.slice(0,5))
       if (d.rewardAmount != null) setRewardAmount(d.rewardAmount)
       if (d.penaltyAmount != null) setPenaltyAmount(d.penaltyAmount)
       if (d.rewardPointTypeId != null) setRewardPointTypeId(d.rewardPointTypeId)
@@ -611,9 +617,15 @@ function CreateTaskModalContent({
       return
     }
 
-    const normalizedDueTime = normalizeTime(dueTime)
+    const normalizedStartTime = normalizeTime(scheduledStartTime)
+    const normalizedEndTime = normalizeTime(scheduledEndTime)
+    if (!normalizedStartTime || !normalizedEndTime || normalizedEndTime <= normalizedStartTime) {
+      setError(t('tasks.create.scheduledIntervalInvalid', 'Час завершення має бути пізніше за час початку'))
+      return
+    }
+    const normalizedDueTime = mandatory ? normalizeTime(dueTime) : null
 
-    if (normalizedDueTime === null) {
+    if (mandatory && normalizedDueTime === null) {
       setError(t('tasks.create.dueTimeInvalid'))
       return
     }
@@ -693,6 +705,8 @@ function CreateTaskModalContent({
             ? monthlyDay
             : null,
 
+        scheduledStartTime: normalizedStartTime,
+        scheduledEndTime: normalizedEndTime,
         dueTime: normalizedDueTime || null,
         initialSlotTimes: !editing && useDailySlots ? dailyTimes : [],
 
@@ -977,6 +991,14 @@ function CreateTaskModalContent({
           )}
 
           <div className="form-field task-due-time-field">
+            <label>{t('tasks.create.scheduledStart', 'Час завдання — від')}
+              <input type="time" value={scheduledStartTime} onChange={event => setScheduledStartTime(event.target.value)} />
+            </label>
+            <label>{t('tasks.create.scheduledEnd', 'Час завдання — до')}
+              <input type="time" value={scheduledEndTime} onChange={event => setScheduledEndTime(event.target.value)} />
+            </label>
+          </div>
+          {mandatory && <div className="form-field task-due-time-field">
             <span>{t('tasks.create.dueTime')}</span>
             <div className="task-time-picker">
               <button
@@ -1023,7 +1045,7 @@ function CreateTaskModalContent({
                 </div>
               )}
             </div>
-          </div>
+          </div>}
 
           <label className="form-checkbox">
             <input

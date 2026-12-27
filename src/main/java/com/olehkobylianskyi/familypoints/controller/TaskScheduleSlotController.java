@@ -37,11 +37,21 @@ public class TaskScheduleSlotController {
 
     public record SlotRequest(
             @NotBlank @Pattern(regexp = "[a-zA-Z0-9_-]{1,40}") String slotKey,
-            LocalTime scheduledTime) {}
+            LocalTime scheduledTime,
+            LocalTime startTime,
+            LocalTime endTime) {
+        public SlotRequest(String slotKey, LocalTime scheduledTime) {
+            this(slotKey, scheduledTime, null, null);
+        }
+        LocalTime effectiveStart() { return startTime != null ? startTime : scheduledTime; }
+        LocalTime effectiveEnd() { return endTime != null ? endTime : defaultEndTime(effectiveStart()); }
+    }
 
-    public record SlotResponse(Long id, String slotKey, LocalTime scheduledTime, boolean enabled) {
+    public record SlotResponse(Long id, String slotKey, LocalTime scheduledTime,
+                               LocalTime startTime, LocalTime endTime, boolean enabled) {
         public static SlotResponse from(TaskScheduleSlot slot) {
-            return new SlotResponse(slot.getId(), slot.getSlotKey(), slot.getScheduledTime(), slot.isEnabled());
+            return new SlotResponse(slot.getId(), slot.getSlotKey(), slot.getScheduledStartTime(),
+                    slot.getScheduledStartTime(), slot.getScheduledEndTime(), slot.isEnabled());
         }
     }
 
@@ -65,14 +75,26 @@ public class TaskScheduleSlotController {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.BAD_REQUEST, "Reserved schedule slot key");
         }
-        var slot = slots.save(new TaskScheduleSlot(definition, input.slotKey(), input.scheduledTime()));
+        var startTime = input.effectiveStart();
+        var endTime = input.effectiveEnd();
+        if (startTime == null || endTime == null || !endTime.isAfter(startTime)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Slot end must be after start");
+        }
+        var slot = slots.save(new TaskScheduleSlot(definition, input.slotKey(), startTime, endTime));
         audit.recordUserEvent(definition, null, TaskAuditEventType.DEFINITION_UPDATED,
                 authorization.currentMember(), null, null, null, null,
-                "Schedule slot created: " + slot.getSlotKey() + " at " + slot.getScheduledTime());
+                "Schedule slot created: " + slot.getSlotKey() + " " + slot.getScheduledStartTime() + "-" + slot.getScheduledEndTime());
         return SlotResponse.from(slot);
     }
 
-    public record SlotUpdateRequest(LocalTime scheduledTime, boolean enabled) {}
+    public record SlotUpdateRequest(LocalTime scheduledTime, LocalTime startTime, LocalTime endTime, boolean enabled) {
+        public SlotUpdateRequest(LocalTime scheduledTime, boolean enabled) {
+            this(scheduledTime, null, null, enabled);
+        }
+        LocalTime effectiveStart() { return startTime != null ? startTime : scheduledTime; }
+        LocalTime effectiveEnd() { return endTime != null ? endTime : defaultEndTime(effectiveStart()); }
+    }
 
     @PutMapping("/{slotId}")
     @Transactional
@@ -85,18 +107,33 @@ public class TaskScheduleSlotController {
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
                         org.springframework.http.HttpStatus.NOT_FOUND, "Schedule slot not found"));
         // Keep identity stable: completed/missed historical instances retain their own dueTime snapshot.
-        var oldTime = slot.getScheduledTime();
+        var oldStart = slot.getScheduledStartTime();
+        var oldEnd = slot.getScheduledEndTime();
         var oldEnabled = slot.isEnabled();
-        slot.reschedule(input.scheduledTime());
+        var startTime = input.effectiveStart();
+        var endTime = input.effectiveEnd();
+        if (startTime == null || endTime == null || !endTime.isAfter(startTime)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Slot end must be after start");
+        }
+        slot.reschedule(startTime, endTime);
         slot.setEnabled(input.enabled());
         var saved = slots.save(slot);
-        if (!java.util.Objects.equals(oldTime, saved.getScheduledTime()) || oldEnabled != saved.isEnabled()) {
+        if (!java.util.Objects.equals(oldStart, saved.getScheduledStartTime()) || !java.util.Objects.equals(oldEnd, saved.getScheduledEndTime()) || oldEnabled != saved.isEnabled()) {
             audit.recordUserEvent(definition, null, TaskAuditEventType.DEFINITION_UPDATED,
                     authorization.currentMember(), null, null, null, null,
-                    "Schedule slot " + slot.getSlotKey() + ": " + oldTime + " -> " + saved.getScheduledTime()
+                    "Schedule slot " + slot.getSlotKey() + ": " + oldStart + "-" + oldEnd + " -> "
+                            + saved.getScheduledStartTime() + "-" + saved.getScheduledEndTime()
                             + ", enabled " + oldEnabled + " -> " + saved.isEnabled());
         }
         return SlotResponse.from(saved);
+    }
+
+    private static LocalTime defaultEndTime(LocalTime startTime) {
+        if (startTime == null) return null;
+        int startMinute = startTime.getHour() * 60 + startTime.getMinute();
+        int endMinute = Math.min(startMinute + 60, 23 * 60 + 59);
+        return LocalTime.of(endMinute / 60, endMinute % 60);
     }
 
     @PatchMapping("/{slotId}/enabled")

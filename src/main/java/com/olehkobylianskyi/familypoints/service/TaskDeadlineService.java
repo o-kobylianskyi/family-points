@@ -89,7 +89,7 @@ public class TaskDeadlineService {
                     generation.generateForDefinition(definition, date);
                 } else {
                     for (var slot : definedSlots) {
-                        if (slot.getScheduledTime() == null || now.isBefore(deadlineFor(date, slot.getScheduledTime()))) continue;
+                        if (now.isBefore(deadlineFor(date, definition.getDueTime()))) continue;
                         // Lock the definition before creating one slot; never create future instances.
                         taskService.materializeOverdueSlot(workspaceId, definition.getId(), date, slot.getSlotKey());
                     }

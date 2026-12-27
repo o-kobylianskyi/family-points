@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { getTaskScheduleSlots, createTaskScheduleSlot, updateTaskScheduleSlot, setTaskScheduleSlotEnabled } from '../api/taskApi'
 
 const normalize = (time) => time?.slice(0, 5) ?? ''
+const afterHour = time => { const [h,m]=time.split(':').map(Number); const n=h*60+m+60; if(n>=1440)return '23:59'; return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}` }
 
 
 function parseTime(value) {
@@ -43,6 +44,7 @@ export default function TaskScheduleEditor({ definitionId, onChanged }) {
   const [slots, setSlots] = useState([])
   const [newKey, setNewKey] = useState('')
   const [newTime, setNewTime] = useState('09:00')
+  const [newEndTime, setNewEndTime] = useState('10:00')
   const [drafts, setDrafts] = useState({})
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -51,13 +53,14 @@ export default function TaskScheduleEditor({ definitionId, onChanged }) {
     const items = await getTaskScheduleSlots(getAccessToken(), workspaceId, definitionId)
     setSlots(items)
     setNewTime(suggestedTime(items))
-    setDrafts(Object.fromEntries(items.map(s => [s.id, normalize(s.scheduledTime)])))
+    setNewEndTime(afterHour(suggestedTime(items)))
+    setDrafts(Object.fromEntries(items.map(s => [s.id, {start:normalize(s.startTime||s.scheduledTime),end:normalize(s.endTime||s.scheduledEndTime)}])))
     onChanged?.()
   }
   useEffect(() => {
     let active = true
     getTaskScheduleSlots(getAccessToken(), workspaceId, definitionId)
-      .then(items => { if (active) { setSlots(items); setNewTime(suggestedTime(items)); setDrafts(Object.fromEntries(items.map(s => [s.id, normalize(s.scheduledTime)]))) } })
+      .then(items => { if (active) { setSlots(items); setNewTime(suggestedTime(items)); setNewEndTime(afterHour(suggestedTime(items))); setDrafts(Object.fromEntries(items.map(s => [s.id, {start:normalize(s.startTime||s.scheduledTime),end:normalize(s.endTime||s.scheduledEndTime)}]))) } })
       .catch(e => { if (active) setError(e.message) })
     return () => { active = false }
   }, [definitionId, workspaceId, getAccessToken])
@@ -77,7 +80,8 @@ export default function TaskScheduleEditor({ definitionId, onChanged }) {
       return
     }
     const time = parseTime(newTime)
-    if (!time) {
+    const endTime = parseTime(newEndTime)
+    if (!time || !endTime || endTime <= time) {
       setError(t('scheduleUi.timeInvalid'))
       return
     }
@@ -86,9 +90,9 @@ export default function TaskScheduleEditor({ definitionId, onChanged }) {
       return
     }
     run(async () => {
-      await createTaskScheduleSlot(getAccessToken(), workspaceId, definitionId, key, time)
+      await createTaskScheduleSlot(getAccessToken(), workspaceId, definitionId, key, time, endTime)
       setNewKey('')
-      setNewTime(suggestedTime([...slots, { scheduledTime: time }]))
+      const next = suggestedTime([...slots, { scheduledTime: time }]); setNewTime(next); setNewEndTime(afterHour(next))
     })
   }
 
@@ -102,10 +106,12 @@ export default function TaskScheduleEditor({ definitionId, onChanged }) {
         {slots.map(slot => (
           <div key={slot.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
             <strong style={{ minWidth: '8rem' }}>{slot.slotKey}</strong>
-            <input type="text" inputMode="numeric" placeholder={t("scheduleUi.timePlaceholder")} aria-label={`${t('scheduleUi.time')}: ${slot.slotKey}`} value={drafts[slot.id] ?? ''}
-              disabled={pending} onChange={e => setDrafts(p => ({ ...p, [slot.id]: e.target.value }))} onBlur={() => { const time = parseTime(drafts[slot.id]); if (time) setDrafts(p => ({ ...p, [slot.id]: time })) }} />
-            <button type="button" className="task-action-button" disabled={pending || normalize(slot.scheduledTime) === parseTime(drafts[slot.id])}
-              onClick={() => { const time = parseTime(drafts[slot.id]); if (!time) { setError(t('scheduleUi.timeExample')); return }; run(() => updateTaskScheduleSlot(getAccessToken(), workspaceId, definitionId, slot.id, time, slot.enabled)) }}>{t('scheduleUi.saveTime')}</button>
+            <input type="text" inputMode="numeric" placeholder={t("scheduleUi.timePlaceholder")} aria-label={`${t('scheduleUi.time')}: ${slot.slotKey}`} value={drafts[slot.id]?.start ?? ''}
+              disabled={pending} onChange={e => setDrafts(p => ({ ...p, [slot.id]: {...p[slot.id],start:e.target.value} }))} />
+            <input type="time" aria-label={t('scheduleUi.endTime','Час завершення')} value={drafts[slot.id]?.end ?? ''}
+              disabled={pending} onChange={e => setDrafts(p => ({ ...p, [slot.id]: {...p[slot.id],end:e.target.value} }))} />
+            <button type="button" className="task-action-button" disabled={pending || normalize(slot.startTime||slot.scheduledTime) === parseTime(drafts[slot.id]?.start) && normalize(slot.endTime||slot.scheduledEndTime) === parseTime(drafts[slot.id]?.end)}
+              onClick={() => { const time = parseTime(drafts[slot.id]?.start); const end = parseTime(drafts[slot.id]?.end); if (!time || !end || end <= time) { setError(t('scheduleUi.timeExample')); return }; run(() => updateTaskScheduleSlot(getAccessToken(), workspaceId, definitionId, slot.id, time, end, slot.enabled)) }}>{t('scheduleUi.saveTime')}</button>
             <button type="button" className="task-action-button secondary" disabled={pending}
               onClick={() => run(() => setTaskScheduleSlotEnabled(getAccessToken(), workspaceId, definitionId, slot.id, !slot.enabled))}>
               {slot.enabled ? t('scheduleUi.disable') : t('scheduleUi.enable')}
@@ -121,6 +127,9 @@ export default function TaskScheduleEditor({ definitionId, onChanged }) {
         </label>
         <label>{t('scheduleUi.time')}
           <input type="text" inputMode="numeric" placeholder={t("scheduleUi.timePlaceholder")} lang="uk" aria-label={t("scheduleUi.newTime")} value={newTime} disabled={pending} onChange={e => setNewTime(e.target.value)} onBlur={() => { const time = parseTime(newTime); if (time) setNewTime(time) }} />
+        </label>
+        <label>{t('scheduleUi.endTime','Час завершення')}
+          <input type="time" value={newEndTime} disabled={pending} onChange={e=>setNewEndTime(e.target.value)} />
         </label>
         <button className="task-action-button primary" disabled={pending} type="button" onClick={add}>{t('scheduleUi.add')}</button>
       </div>

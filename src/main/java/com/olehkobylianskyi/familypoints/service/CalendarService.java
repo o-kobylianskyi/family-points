@@ -61,11 +61,12 @@ public class CalendarService {
         List<CalendarEventResponse> result = new ArrayList<>();
         if (!"REWARD".equals(type)) {
             for (var task : tasks.getMemberScheduleRange(workspaceId, memberId, from, to)) {
-                Instant dueAt = task.scheduledTime() == null ? null
-                        : task.scheduledDate().atTime(task.scheduledTime()).atZone(zone).toInstant();
+                Instant dueAt = task.deadlineTime() == null ? null
+                        : task.scheduledDate().atTime(task.deadlineTime()).atZone(zone).toInstant();
                 result.add(new CalendarEventResponse("TASK", task.occurrenceKey(), task.scheduledDate(),
                         task.title(), task.status(), memberId, task.taskDefinitionId(), task.instanceId(),
-                        null, task.scheduledTime(), dueAt, null, null, false));
+                        null, task.scheduledTime(), task.scheduledEndTime(), task.deadlineTime(),
+                        dueAt, null, null, false));
                 if (result.size() > 2500) throw new IllegalArgumentException("Calendar has too many events");
             }
         }
@@ -78,7 +79,7 @@ public class CalendarService {
                         result.add(new CalendarEventResponse("REWARD_WINDOW",
                                 reward.getId() + ":" + date + ":" + window.key(),
                                 date, reward.getTitle(), isOpen ? "OPEN" : "CLOSED",
-                                memberId, null, null, reward.getId(), null, null,
+                                memberId, null, null, reward.getId(), null, null, null, null,
                                 window.start(), window.end(), isOpen));
                         if (result.size() > 2500) throw new IllegalArgumentException("Calendar has too many events");
                     }

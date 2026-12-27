@@ -55,8 +55,8 @@ class LegacyV35ConstraintRepairTest {
                 ('point_transactions_source_type_check','group_point_transactions_source_type_check')
                 """));
         // Flyway beforeMigrate.sql restores missing names; V35 replaces placeholders
-        // with strict REWARD_PURCHASE-compatible checks, followed by V36, V37, V38 and private templates V39.
-        assertEquals(19, flyway(null).migrate().migrationsExecuted);
+        // with strict REWARD_PURCHASE-compatible checks, followed by V36–V52 and task interval migration V56.
+        assertEquals(20, flyway(null).migrate().migrationsExecuted);
         assertEquals(2, count("""
                 SELECT count(*) FROM pg_constraint
                 WHERE conname IN ('point_transactions_source_type_check',

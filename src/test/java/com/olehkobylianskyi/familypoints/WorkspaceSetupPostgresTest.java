@@ -36,8 +36,8 @@ class WorkspaceSetupPostgresTest {
         var flyway = Flyway.configure().dataSource(source).locations("classpath:db/migration");
         flyway.target(MigrationVersion.fromVersion("45")).load().migrate();
         long old = db.queryForObject("INSERT INTO families(name) VALUES ('Existing family') RETURNING id",Long.class);
-        assertEquals(8,Flyway.configure().dataSource(source).locations("classpath:db/migration")
-                .load().migrate().migrationsExecuted,"V46 through V53 should be additive");
+        assertEquals(9,Flyway.configure().dataSource(source).locations("classpath:db/migration")
+                .load().migrate().migrationsExecuted,"V46 and later additive migrations should complete");
         assertEquals(0L,db.queryForObject(
                 "SELECT count(*) FROM workspace_setup_states WHERE workspace_id=?",Long.class,old),
                 "Old families must not be enrolled automatically");

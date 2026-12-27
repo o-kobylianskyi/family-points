@@ -9,10 +9,10 @@ import { getCalendar, getCalendarTimeZone, setCalendarTimeZone } from '../api/ca
 import './CalendarPage.css'
 
 const translations={
- uk:{title:'Календар',today:'Сьогодні',day:'День',week:'Тиждень',month:'Місяць',tasks:'Завдання',rewards:'Винагороди',all:'Усі',noEvents:'На цей день подій немає',timezone:'Часовий пояс',save:'Зберегти',deadline:'Дедлайн',window:'Вікно отримання',planned:'Заплановано',loading:'Оновлення',untimed:'Без точного часу',notStart:'Час означає дедлайн, а не початок завдання',settings:'Налаштування часу',retry:'Повторити',addTask:'Завдання',addEvent:'Подію',addAtHour:'Додати запис на',eventNotReady:'Створення подій стане доступне після підключення API календарних подій',expandAll:'Розгорнути все',collapseAll:'Згорнути все',expandGap:'Розгорнути порожні години',collapseGap:'Згорнути порожні години'},
- de:{title:'Kalender',today:'Heute',day:'Tag',week:'Woche',month:'Monat',tasks:'Aufgaben',rewards:'Belohnungen',all:'Alle',noEvents:'Keine Ereignisse an diesem Tag',timezone:'Zeitzone',save:'Speichern',deadline:'Frist',window:'Belohnungsfenster',planned:'Geplant',loading:'Aktualisieren',untimed:'Ohne Uhrzeit',notStart:'Aufgabenzeit ist die Frist, nicht die Startzeit',settings:'Zeiteinstellungen',retry:'Erneut laden',addTask:'Aufgabe',addEvent:'Ereignis',addAtHour:'Eintrag hinzufügen um',eventNotReady:'Ereignisse sind nach Anbindung der Kalender-API verfügbar',expandAll:'Alle ausklappen',collapseAll:'Alle einklappen',expandGap:'Leere Stunden ausklappen',collapseGap:'Leere Stunden einklappen'},
- en:{title:'Calendar',today:'Today',day:'Day',week:'Week',month:'Month',tasks:'Tasks',rewards:'Rewards',all:'All',noEvents:'No events for this day',timezone:'Time zone',save:'Save',deadline:'Deadline',window:'Reward window',planned:'Planned',loading:'Updating',untimed:'No exact time',notStart:'Task times are deadlines, not start times',settings:'Time settings',retry:'Retry',addTask:'Task',addEvent:'Event',addAtHour:'Add entry at',eventNotReady:'Event creation will be available after the calendar API is connected',expandAll:'Expand all',collapseAll:'Collapse all',expandGap:'Expand empty hours',collapseGap:'Collapse empty hours'},
- ru:{title:'Календарь',today:'Сегодня',day:'День',week:'Неделя',month:'Месяц',tasks:'Задания',rewards:'Награды',all:'Все',noEvents:'На этот день событий нет',timezone:'Часовой пояс',save:'Сохранить',deadline:'Срок',window:'Окно получения',planned:'Запланировано',loading:'Обновление',untimed:'Без точного времени',notStart:'Время задания — срок, а не начало',settings:'Настройки времени',retry:'Повторить',addTask:'Задание',addEvent:'Событие',addAtHour:'Добавить запись на',eventNotReady:'Создание событий станет доступно после подключения API календарных событий',expandAll:'Развернуть все',collapseAll:'Свернуть все',expandGap:'Развернуть пустые часы',collapseGap:'Свернуть пустые часы'},
+ uk:{title:'Календар',today:'Сьогодні',day:'День',week:'Тиждень',month:'Місяць',tasks:'Завдання',rewards:'Винагороди',all:'Усі',noEvents:'На цей день подій немає',timezone:'Часовий пояс',save:'Зберегти',deadline:'Дедлайн',window:'Вікно отримання',planned:'Заплановано',loading:'Оновлення',untimed:'Без точного часу',notStart:'Час завдання — це інтервал; дедлайн задається окремо',settings:'Налаштування часу',retry:'Повторити',addTask:'Завдання',addEvent:'Подію',addAtHour:'Додати запис на',eventNotReady:'Створення подій стане доступне після підключення API календарних подій',expandAll:'Розгорнути все',collapseAll:'Згорнути все',expandGap:'Розгорнути порожні години',collapseGap:'Згорнути порожні години'},
+ de:{title:'Kalender',today:'Heute',day:'Tag',week:'Woche',month:'Monat',tasks:'Aufgaben',rewards:'Belohnungen',all:'Alle',noEvents:'Keine Ereignisse an diesem Tag',timezone:'Zeitzone',save:'Speichern',deadline:'Frist',window:'Belohnungsfenster',planned:'Geplant',loading:'Aktualisieren',untimed:'Ohne Uhrzeit',notStart:'Aufgabenzeit ist ein Zeitraum; die Frist wird getrennt festgelegt',settings:'Zeiteinstellungen',retry:'Erneut laden',addTask:'Aufgabe',addEvent:'Ereignis',addAtHour:'Eintrag hinzufügen um',eventNotReady:'Ereignisse sind nach Anbindung der Kalender-API verfügbar',expandAll:'Alle ausklappen',collapseAll:'Alle einklappen',expandGap:'Leere Stunden ausklappen',collapseGap:'Leere Stunden einklappen'},
+ en:{title:'Calendar',today:'Today',day:'Day',week:'Week',month:'Month',tasks:'Tasks',rewards:'Rewards',all:'All',noEvents:'No events for this day',timezone:'Time zone',save:'Save',deadline:'Deadline',window:'Reward window',planned:'Planned',loading:'Updating',untimed:'No exact time',notStart:'Task time is a scheduled interval; the deadline is separate',settings:'Time settings',retry:'Retry',addTask:'Task',addEvent:'Event',addAtHour:'Add entry at',eventNotReady:'Event creation will be available after the calendar API is connected',expandAll:'Expand all',collapseAll:'Collapse all',expandGap:'Expand empty hours',collapseGap:'Collapse empty hours'},
+ ru:{title:'Календарь',today:'Сегодня',day:'День',week:'Неделя',month:'Месяц',tasks:'Задания',rewards:'Награды',all:'Все',noEvents:'На этот день событий нет',timezone:'Часовой пояс',save:'Сохранить',deadline:'Срок',window:'Окно получения',planned:'Запланировано',loading:'Обновление',untimed:'Без точного времени',notStart:'Время задания — интервал; срок выполнения указывается отдельно',settings:'Настройки времени',retry:'Повторить',addTask:'Задание',addEvent:'Событие',addAtHour:'Добавить запись на',eventNotReady:'Создание событий станет доступно после подключения API календарных событий',expandAll:'Развернуть все',collapseAll:'Свернуть все',expandGap:'Развернуть пустые часы',collapseGap:'Свернуть пустые часы'},
 }
 const timezoneChoices = [
   ['Europe/Berlin','Berlin / Deutschland'],
@@ -47,15 +47,18 @@ const dateLabel=(value,lang,options)=>new Intl.DateTimeFormat(lang,options).form
 const clock=value=>{if(!value)return null;const m=String(value).match(/(?:T|^)(\d{2}):(\d{2})/);return m?m[1]+':'+m[2]:null}
 function eventTime(e){
   if(e.kind==='REWARD_WINDOW')return clock(e.startsAt)
-  return clock(e.dueAt)||clock(e.scheduledTime)
+  return clock(e.scheduledTime)||clock(e.dueAt)
 }
-function EventCard({event,t,returnTo}){
+const minutesOf=value=>{const time=clock(value);return time?Number(time.slice(0,2))*60+Number(time.slice(3)):null}
+function EventCard({event,t,returnTo,layout}){
   const reward=event.kind==='REWARD_WINDOW'
   const time=eventTime(event)
-  const content=<><span className="fp-cal-event-dot" aria-hidden="true"/><span className="fp-cal-event-text"><strong>{event.title}</strong><small>{reward?t.window:t.deadline}{event.status?' · '+event.status:''}</small></span>{time&&<time>{time}</time>}</>
+  const endTime=!reward?clock(event.scheduledEndTime):null
+  const style=layout?{position:'absolute',top:layout.top+'px',height:layout.height+'px',left:`calc(${layout.lane*100}% / ${layout.lanes} + 4px)`,width:`calc(100% / ${layout.lanes} - 8px)`,zIndex:3}:undefined
+  const content=<><span className="fp-cal-event-dot" aria-hidden="true"/><span className="fp-cal-event-text"><strong>{event.title}</strong><small>{reward?t.window:(event.deadlineTime?t.deadline:'')}{event.status?' · '+event.status:''}</small></span>{time&&<time>{time}{endTime?'–'+endTime:''}</time>}</>
   const taskDestination=!reward&&event.taskDefinitionId?'/tasks/'+event.taskDefinitionId+'?date='+encodeURIComponent(event.date||'')+'&returnTo='+encodeURIComponent(returnTo||'/calendar'):null
   const destination=reward&&event.rewardId?'/rewards':taskDestination
-  return destination?<Link className={'fp-cal-event '+(reward?'reward':'task')} to={destination}>{content}</Link>:<div className={'fp-cal-event '+(reward?'reward':'task')}>{content}</div>
+  return destination?<Link style={style} className={'fp-cal-event '+(reward?'reward':'task')} to={destination}>{content}</Link>:<div style={style} className={'fp-cal-event '+(reward?'reward':'task')}>{content}</div>
 }
 export default function CalendarPage(){
   const {i18n}=useTranslation()
@@ -139,13 +142,37 @@ export default function CalendarPage(){
   useEffect(()=>{setExpandedGaps([]);setSelectedHour(null);setActionMenuHour(null)},[focus])
   const timelineSegments=useMemo(()=>{
     const byHour=new Map()
-    for(const event of dayEvents){
-      const time=eventTime(event)
-      if(!time)continue
-      const hour=Number(time.slice(0,2))
-      if(!Number.isInteger(hour)||hour<0||hour>23)continue
-      if(!byHour.has(hour))byHour.set(hour,[])
-      byHour.get(hour).push(event)
+    const timed=dayEvents.map(event=>{
+      const start=minutesOf(event.scheduledTime)
+      if(start==null)return null
+      const end=minutesOf(event.scheduledEndTime)
+      return {event,start,end:end!=null&&end>start?end:Math.min(start+60,1440)}
+    }).filter(Boolean).sort((a,b)=>a.start-b.start||a.end-b.end)
+    const layouts=new Map()
+    const clusters=[]
+    for(const item of timed){
+      let cluster=clusters.at(-1)
+      if(!cluster||item.start>=cluster.end){cluster={items:[],end:item.end};clusters.push(cluster)}
+      cluster.items.push(item)
+      cluster.end=Math.max(cluster.end,item.end)
+    }
+    for(const cluster of clusters){
+      const active=[]
+      for(const item of cluster.items){
+        for(let i=active.length-1;i>=0;i--)if(active[i].end<=item.start)active.splice(i,1)
+        const used=new Set(active.map(x=>x.lane));let lane=0;while(used.has(lane))lane++
+        active.push({end:item.end,lane})
+        layouts.set(item.event.key,{top:(item.start%60)*52/60,height:Math.max(28,(item.end-item.start)*52/60-4),lane})
+      }
+      const lanes=Math.max(1,...cluster.items.map(item=>layouts.get(item.event.key).lane+1))
+      for(const item of cluster.items)layouts.get(item.event.key).lanes=lanes
+    }
+    for(const item of timed){
+      const startHour=Math.floor(item.start/60),endHour=Math.min(23,Math.ceil(item.end/60)-1)
+      for(let hour=startHour;hour<=endHour;hour++){
+        if(!byHour.has(hour))byHour.set(hour,[])
+        if(hour===startHour)byHour.get(hour).push({event:item.event,layout:{...layouts.get(item.event.key),lanes:maxLanes}})
+      }
     }
     const segments=[]
     for(let hour=0;hour<24;){
@@ -174,7 +201,7 @@ export default function CalendarPage(){
       setTaskCreateMembers(Array.isArray(members)?members:[])
       setTaskDefinitions(Array.isArray(definitions)?definitions:[])
       setActionMenuHour(null)
-      setTaskCreateTarget({date:focus,dueTime:hourLabel(hour)})
+      setTaskCreateTarget({date:focus,scheduledStartTime:hourLabel(hour),scheduledEndTime:hour===23?'23:59':hourLabel(hour+1)})
     }catch(error){
       setTaskCreateError(error.message||t.eventNotReady)
     }finally{
@@ -194,7 +221,7 @@ export default function CalendarPage(){
         <button type="button" className="fp-cal-hour-select" aria-pressed={selected} onClick={()=>{setSelectedHour(hour);setActionMenuHour(null)}}>{hourLabel(hour)}</button>
       </div>
       <div className="fp-cal-hour-content">
-        <div className="fp-cal-hour-events">{hourlyEvents.map((event,index)=><EventCard key={event.key||index} event={event} t={t} returnTo={calendarReturnTo}/>)}</div>
+        <div className="fp-cal-hour-events">{hourlyEvents.map((item,index)=><EventCard key={item.event?.key||index} event={item.event||item} layout={item.layout} t={t} returnTo={calendarReturnTo}/>)}</div>
         {canCreateTasks&&selected&&<button type="button" className="fp-cal-add-hour" aria-label={t.addAtHour+' '+hourLabel(hour)} aria-expanded={actionOpen} onClick={event=>{event.stopPropagation();setTaskCreateError('');setActionMenuHour(current=>current===hour?null:hour)}}>＋</button>}
         {canCreateTasks&&actionOpen&&<div className="fp-cal-hour-actions" onClick={event=>event.stopPropagation()}>
           <button type="button" disabled={taskCreateBusy} onClick={()=>void createTaskForHour(hour)}>{taskCreateBusy?t.loading:t.addTask}</button>
@@ -267,7 +294,8 @@ export default function CalendarPage(){
       existingTaskDefinitions={taskDefinitions}
       defaultMemberId={currentUser.memberId}
       initialDate={taskCreateTarget.date}
-      initialDueTime={taskCreateTarget.dueTime}
+      initialScheduledStartTime={taskCreateTarget.scheduledStartTime}
+      initialScheduledEndTime={taskCreateTarget.scheduledEndTime}
       onClose={()=>setTaskCreateTarget(null)}
       onCreated={async()=>{setTaskCreateTarget(null);setRefresh(value=>value+1)}}
     />}

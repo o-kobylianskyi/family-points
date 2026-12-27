@@ -130,9 +130,14 @@ public class TaskDefinition {
     @Column
     private Integer recurrenceDayOfMonth;
 
+    @Column(name = "scheduled_start_time", nullable = false)
+    private LocalTime scheduledStartTime = LocalTime.of(9, 0);
+
+    @Column(name = "scheduled_end_time", nullable = false)
+    private LocalTime scheduledEndTime = LocalTime.of(10, 0);
+
     /*
-     * Час, до якого конкретний TaskInstance
-     * повинен бути виконаний.
+     * Окремий дедлайн, застосовний до обов'язкових завдань.
      */
     @Column(name = "due_time")
     private LocalTime dueTime;
@@ -210,6 +215,8 @@ public class TaskDefinition {
         this.recurrenceDayOfWeek = recurrenceDayOfWeek;
         this.recurrenceDayOfMonth = recurrenceDayOfMonth;
         this.dueTime = dueTime;
+        this.scheduledStartTime = LocalTime.of(9, 0);
+        this.scheduledEndTime = LocalTime.of(10, 0);
 
         this.rewardPointType = rewardPointType;
         this.rewardAmount = rewardAmount;
@@ -341,6 +348,9 @@ public class TaskDefinition {
         return dueTime;
     }
 
+    public LocalTime getScheduledStartTime() { return scheduledStartTime; }
+    public LocalTime getScheduledEndTime() { return scheduledEndTime; }
+
 
     public PointType getRewardPointType() {
         return rewardPointType;
@@ -375,6 +385,10 @@ public class TaskDefinition {
     public void setRecurrenceDayOfWeek(Integer value) { this.recurrenceDayOfWeek = value; }
     public void setRecurrenceDayOfMonth(Integer value) { this.recurrenceDayOfMonth = value; }
     public void setDueTime(LocalTime dueTime) { this.dueTime = dueTime; }
+    public void setScheduledInterval(LocalTime start, LocalTime end) {
+        this.scheduledStartTime = start;
+        this.scheduledEndTime = end;
+    }
     public void setRewardPointType(PointType value) { this.rewardPointType = value; }
     public void setRewardAmount(Integer value) { this.rewardAmount = value; }
     public void setPenaltyPointType(PointType value) { this.penaltyPointType = value; }
