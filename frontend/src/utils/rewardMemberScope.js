@@ -15,3 +15,10 @@ export const rewardMemberViewKey = (identity, memberId, revision) => JSON.string
 export function rewardMemberSnapshot(snapshot, key) {
   return snapshot?.key === key ? snapshot : null
 }
+// Reject an unexpected member response rather than displaying somebody else's balance.
+export function validateRewardMemberBalances(result, memberId) {
+  if (result?.memberId == null || String(result.memberId) !== String(memberId) || !Array.isArray(result.balances)) {
+    throw new Error('REWARD_MEMBER_BALANCE_SCOPE_MISMATCH')
+  }
+  return result
+}

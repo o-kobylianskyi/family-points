@@ -6,7 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import NumberInput from '../components/NumberInput'
 import MemberAvatar from '../components/MemberAvatar'
 import { getWorkspaceMembers } from '../api/workspaceApi'
-import { rewardMemberTarget, rewardMemberRows, rewardMemberChoices, rewardMemberViewKey, rewardMemberSnapshot } from '../utils/rewardMemberScope'
+import { rewardMemberTarget, rewardMemberRows, rewardMemberChoices, rewardMemberViewKey, rewardMemberSnapshot, validateRewardMemberBalances } from '../utils/rewardMemberScope'
 
 import { useAuth } from '../context/authContextValue'
 import { getPointTypes, getPointNameForms } from '../api/economyApi'
@@ -207,7 +207,7 @@ function RewardsPageContent() {
     const token = getAccessToken()
     const workspaceId = currentUser.workspaceId
     Promise.allSettled([
-      getMemberBalances(token, workspaceId, targetMemberId),
+      getMemberBalances(token, workspaceId, targetMemberId).then(result => validateRewardMemberBalances(result, targetMemberId)),
       viewingSelf ? getMyReputation(token) : Promise.resolve(null),
     ]).then(([balanceResult, reputationResult]) => {
       if (!active) return
