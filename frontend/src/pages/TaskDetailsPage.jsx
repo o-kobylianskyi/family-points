@@ -37,6 +37,12 @@ function TaskDetailsPage() {
   })
   const selectedDate = searchParams.get('date') || today
   const selectedSlotKey = searchParams.get('slotKey') || 'default'
+  const returnTo = searchParams.get('returnTo') || ''
+  const backToCalendar = returnTo === '/calendar' || returnTo.startsWith('/calendar?')
+  const backTo = backToCalendar ? returnTo : '/tasks'
+  const backLabel = backToCalendar
+    ? ({ uk: '← До календаря', de: '← Zurück zum Kalender', en: '← Back to calendar', ru: '← К календарю' })[i18n.language.split('-')[0]] || '← Back to calendar'
+    : t('taskDetailsUi.back')
   const { currentUser, getAccessToken } = useAuth()
   const currency = useCurrencyQuantity(getAccessToken(), currentUser.workspaceId)
   const [task, setTask] = useState(null)
@@ -164,7 +170,7 @@ function TaskDetailsPage() {
 
   return (
     <div className="task-details-page">
-      <Link className="task-details-back" to="/tasks">{t('taskDetailsUi.back')}</Link>
+      <Link className="task-details-back" to={backTo}>{backLabel}</Link>
 
       {error && <div className="page-error">{error}</div>}
 
