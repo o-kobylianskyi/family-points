@@ -16,6 +16,9 @@ function AppLayout() {
   const [switching, setSwitching] = useState(false)
   const [switchError, setSwitchError] = useState('')
   const [showCreateFamily, setShowCreateFamily] = useState(false)
+  const [createError, setCreateError] = useState('')
+  const createLock = useRef(false)
+  const createTrigger = useRef(null)
   const [newFamilyName, setNewFamilyName] = useState('')
   const [newOwnerName, setNewOwnerName] = useState('')
   const canCreateFamily = currentUser?.permissions?.includes('MANAGE_MEMBERS') ||
@@ -64,6 +67,53 @@ function AppLayout() {
     document.body.classList.toggle('mobile-menu-open', mobileMenuOpen)
     return () => document.body.classList.remove('mobile-menu-open')
   }, [mobileMenuOpen])
+
+  const openCreateFamily = event => {
+    if (!canCreateFamily || switching || createLock.current) return
+    createTrigger.current = event.currentTarget
+    setCreateError('')
+    setNewFamilyName('')
+    setNewOwnerName('')
+    setShowCreateFamily(true)
+  }
+
+  const closeCreateFamily = () => {
+    if (switching || createLock.current) return
+    setShowCreateFamily(false)
+    setCreateError('')
+    requestAnimationFrame(() => createTrigger.current?.focus())
+  }
+
+  const submitCreateFamily = async event => {
+    event.preventDefault()
+    if (!canCreateFamily || switching || createLock.current || !newFamilyName.trim() || !newOwnerName.trim()) return
+    createLock.current = true
+    setSwitching(true)
+    setCreateError('')
+    try {
+      await createAdditionalFamily(newFamilyName.trim(), newOwnerName.trim())
+      // Workspace activation reloads the application; do not unlock another submit.
+    } catch (error) {
+      setCreateError(error.message || t('workspaceUi.creationError'))
+      createLock.current = false
+      setSwitching(false)
+    }
+  }
+
+  const handleCreateDialogKey = event => {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      closeCreateFamily()
+    }
+    if (event.key === 'Tab') {
+      const focusable = Array.from(event.currentTarget.querySelectorAll('button:not(:disabled), input:not(:disabled)'))
+      const first = focusable[0]
+      const last = focusable.at(-1)
+      if (!first) { event.preventDefault(); return }
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+    }
+  }
 
   const handleLogout = () => {
     logout()
@@ -125,12 +175,6 @@ function AppLayout() {
                 ))}
               </select>
             )}
-            {canCreateFamily && (
-              <button className="header-create-family" type="button" disabled={switching}
-                onClick={() => { setSwitchError(''); setShowCreateFamily(true) }}>
-                {t('workspaceUi.createFamily')}
-              </button>
-            )}
             {switchError && <span role="alert">{switchError}</span>}
           </div>
           <div className="header-user">
@@ -154,49 +198,35 @@ function AppLayout() {
           </div>
         </header>
 
-        {showCreateFamily && (
-          <div role="presentation" style={{
-            position: 'fixed', inset: 0, zIndex: 1000,
-            background: 'rgba(0,0,0,.45)', display: 'grid', placeItems: 'center',
-            padding: 16,
-          }}>
-            <section role="dialog" aria-modal="true" aria-labelledby="new-family-title"
-              style={{
-                background: 'var(--surface, #fff)', color: 'var(--text-primary, #172033)',
-                padding: 24, borderRadius: 14, width: 'min(100%, 430px)',
-                maxHeight: '90vh', overflowY: 'auto',
-              }}>
-              <h2 id="new-family-title">{t("workspaceUi.createFamilyTitle")}</h2>
-              <form onSubmit={async (event) => {
-                event.preventDefault()
-                setSwitching(true)
-                setSwitchError('')
-                try {
-                  await createAdditionalFamily(newFamilyName, newOwnerName)
-                } catch (error) {
-                  setSwitchError(error.message || t('workspaceUi.creationError'))
-                  setSwitching(false)
-                }
-              }}>
-                <label style={{ display: 'block', marginBottom: 12 }}>
+        {showCreateFamily && canCreateFamily && (
+          <div className="modal-backdrop" role="presentation"
+            onClick={event => { if (event.target === event.currentTarget) closeCreateFamily() }}>
+            <section className="modal-card create-family-modal" role="dialog" aria-modal="true"
+              aria-labelledby="new-family-title" aria-busy={switching} onKeyDown={handleCreateDialogKey}>
+              <div className="modal-header">
+                <h2 id="new-family-title">{t('workspaceUi.createFamilyTitle')}</h2>
+                <button className="modal-close" type="button" aria-label={t('common.close')}
+                  disabled={switching} onClick={closeCreateFamily}>×</button>
+              </div>
+              <form onSubmit={submitCreateFamily}>
+                <label>
                   {t('workspaceUi.familyName')}
                   <input autoFocus required maxLength={100} value={newFamilyName}
-                    disabled={switching} onChange={(e) => setNewFamilyName(e.target.value)}
-                    style={{ display: 'block', width: '100%' }} />
+                    disabled={switching} onChange={event => setNewFamilyName(event.target.value)} />
                 </label>
-                <label style={{ display: 'block', marginBottom: 12 }}>
+                <label>
                   {t('workspaceUi.ownerName')}
                   <input required maxLength={100} value={newOwnerName}
-                    disabled={switching} onChange={(e) => setNewOwnerName(e.target.value)}
-                    style={{ display: 'block', width: '100%' }} />
+                    disabled={switching} onChange={event => setNewOwnerName(event.target.value)} />
                 </label>
-                {switchError && <p role="alert" className="error-message">{switchError}</p>}
-                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                  <button type="submit" disabled={switching || !newFamilyName.trim() || !newOwnerName.trim()}>
+                {createError && <p role="alert" className="error-message">{createError}</p>}
+                <div className="modal-actions">
+                  <button className="secondary-button" type="button" disabled={switching}
+                    onClick={closeCreateFamily}>{t('workspaceUi.cancel')}</button>
+                  <button className="primary-button" type="submit"
+                    disabled={switching || !newFamilyName.trim() || !newOwnerName.trim()}>
                     {switching ? t('workspaceUi.creating') : t('workspaceUi.create')}
                   </button>
-                  <button type="button" disabled={switching}
-                    onClick={() => setShowCreateFamily(false)}>{t('workspaceUi.cancel')}</button>
                 </div>
               </form>
             </section>
@@ -204,7 +234,7 @@ function AppLayout() {
         )}
 
         <main className="page-content">
-          <Outlet />
+          <Outlet context={{ canCreateFamily, switching, openCreateFamily }} />
         </main>
       </div>
     </div>
