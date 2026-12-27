@@ -207,8 +207,8 @@ function CreateTaskModalContent({
   const [timePickerOpen, setTimePickerOpen] = useState(false)
   const [pickerHour, setPickerHour] = useState('18')
   const [pickerMinute, setPickerMinute] = useState('00')
-  const selectedHourRef = useRef(null)
-  const selectedMinuteRef = useRef(null)
+  const hourScrollRef = useRef(null)
+  const minuteScrollRef = useRef(null)
   const timePickerUi = TIME_PICKER_LABELS[i18n.language.split('-')[0]] || TIME_PICKER_LABELS.en
 
   const openDueTimePicker = () => {
@@ -224,11 +224,44 @@ function CreateTaskModalContent({
   const [dailyTimes, setDailyTimes] = useState(['09:00', '15:00'])
   const [useDailySlots, setUseDailySlots] = useState(false)
 
+  const centerWheelValue = (ref, count, value) => {
+    const container = ref.current
+    const index = count + Number(value)
+    const option = container?.querySelector?.('[data-wheel-index="' + index + '"]')
+    if (container && option) {
+      container.scrollTop = option.offsetTop - (container.clientHeight - option.offsetHeight) / 2
+    }
+  }
+  const selectWheelValue = (ref, count, value, setter) => {
+    setter(value)
+    requestAnimationFrame(() => centerWheelValue(ref, count, value))
+  }
+  const handleWheelScroll = (event, count, setter, ref) => {
+    const container = event.currentTarget
+    const options = Array.from(container.querySelectorAll('[data-wheel-index]'))
+    const center = container.getBoundingClientRect().top + container.clientHeight / 2
+    const option = options.reduce((nearest, current) => {
+      const currentDistance = Math.abs(current.getBoundingClientRect().top + current.offsetHeight / 2 - center)
+      const nearestDistance = Math.abs(nearest.getBoundingClientRect().top + nearest.offsetHeight / 2 - center)
+      return currentDistance < nearestDistance ? current : nearest
+    }, options[0])
+    if (!option) return
+    const index = Number(option.dataset.wheelIndex)
+    const value = String(index % count).padStart(2, '0')
+    setter(current => current === value ? current : value)
+    if (index < count || index >= count * 2) {
+      requestAnimationFrame(() => centerWheelValue(ref, count, value))
+    }
+  }
+
   useEffect(() => {
     if (!timePickerOpen) return
-    selectedHourRef.current?.scrollIntoView?.({ block: 'center' })
-    selectedMinuteRef.current?.scrollIntoView?.({ block: 'center' })
-  }, [timePickerOpen, pickerHour, pickerMinute])
+    const frame = requestAnimationFrame(() => {
+      centerWheelValue(hourScrollRef, 24, pickerHour)
+      centerWheelValue(minuteScrollRef, 60, pickerMinute)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [timePickerOpen])
 
   useEffect(() => {
     if (!timePickerOpen) return
@@ -949,21 +982,21 @@ function CreateTaskModalContent({
                   <div className="task-time-scroll-columns">
                     <div className="task-time-scroll-field">
                       <strong>{timePickerUi.hours}</strong>
-                      <div className="task-time-scroll" role="group" aria-label={timePickerUi.hours}>
-                        {Array.from({ length: 24 }, (_, hour) => {
-                          const value = String(hour).padStart(2, '0')
-                          const selected = pickerHour === value
-                          return <button key={value} type="button" ref={selected ? selectedHourRef : null} aria-pressed={selected} className={selected ? 'selected' : ''} onClick={() => setPickerHour(value)}>{value}</button>
+                      <div className="task-time-scroll" ref={hourScrollRef} role="group" aria-label={timePickerUi.hours} onScroll={event => handleWheelScroll(event, 24, setPickerHour, hourScrollRef)}>
+                        {Array.from({ length: 72 }, (_, index) => {
+                          const value = String(index % 24).padStart(2, '0')
+                          const selected = index === 24 + Number(pickerHour)
+                          return <button key={index} data-wheel-index={index} type="button" aria-pressed={selected} className={selected ? 'selected' : ''} onClick={() => selectWheelValue(hourScrollRef, 24, value, setPickerHour)}>{value}</button>
                         })}
                       </div>
                     </div>
                     <div className="task-time-scroll-field">
                       <strong>{timePickerUi.minutes}</strong>
-                      <div className="task-time-scroll" role="group" aria-label={timePickerUi.minutes}>
-                        {Array.from({ length: 60 }, (_, minute) => {
-                          const value = String(minute).padStart(2, '0')
-                          const selected = pickerMinute === value
-                          return <button key={value} type="button" ref={selected ? selectedMinuteRef : null} aria-pressed={selected} className={selected ? 'selected' : ''} onClick={() => setPickerMinute(value)}>{value}</button>
+                      <div className="task-time-scroll" ref={minuteScrollRef} role="group" aria-label={timePickerUi.minutes} onScroll={event => handleWheelScroll(event, 60, setPickerMinute, minuteScrollRef)}>
+                        {Array.from({ length: 180 }, (_, index) => {
+                          const value = String(index % 60).padStart(2, '0')
+                          const selected = index === 60 + Number(pickerMinute)
+                          return <button key={index} data-wheel-index={index} type="button" aria-pressed={selected} className={selected ? 'selected' : ''} onClick={() => selectWheelValue(minuteScrollRef, 60, value, setPickerMinute)}>{value}</button>
                         })}
                       </div>
                     </div>
