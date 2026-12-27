@@ -387,6 +387,9 @@ class MainActivity : ComponentActivity() {
                 var selectedTaskSlotKey by remember { mutableStateOf("default") }
                 var taskDetailsReturnDestination by remember { mutableStateOf(AppDestination.TASKS) }
                 var selectedCalendarDate by remember { mutableStateOf(java.time.LocalDate.now().toString()) }
+                var createTaskReturnDestination by remember { mutableStateOf(AppDestination.TASKS) }
+                var createTaskInitialDate by remember { mutableStateOf<String?>(null) }
+                var createTaskInitialDueTime by remember { mutableStateOf<String?>(null) }
 
                 var selectedTaskInstanceId by remember {
                     mutableStateOf<Long?>(null)
@@ -698,6 +701,14 @@ class MainActivity : ComponentActivity() {
                                 taskDetailsReturnDestination = AppDestination.CALENDAR
                                 destination = AppDestination.TASK_DETAILS
                             },
+                            onCreateTaskAt = { date, dueTime ->
+                                selectedCalendarDate = date
+                                createTaskInitialDate = date
+                                createTaskInitialDueTime = dueTime
+                                createTaskReturnDestination = AppDestination.CALENDAR
+                                parentTaskDefinitionId = null
+                                destination = AppDestination.CREATE_TASK
+                            },
                             onUnauthorized = unauthorized
                         )
                     }
@@ -725,6 +736,9 @@ class MainActivity : ComponentActivity() {
                                 destination = AppDestination.TASK_DETAILS
                             },
                             onCreateTask = {
+                                createTaskInitialDate = null
+                                createTaskInitialDueTime = null
+                                createTaskReturnDestination = AppDestination.TASKS
                                 destination = AppDestination.CREATE_TASK
                             },
                             onUnauthorized = unauthorized
@@ -758,6 +772,9 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onCreateSubtask = { parentId ->
                                     parentTaskDefinitionId = parentId
+                                    createTaskInitialDate = null
+                                    createTaskInitialDueTime = null
+                                    createTaskReturnDestination = AppDestination.TASK_DETAILS
                                     destination = AppDestination.CREATE_TASK
                                 },
                                 onRequestReward = { instanceId ->
@@ -776,6 +793,8 @@ class MainActivity : ComponentActivity() {
                             currentUser = currentUser!!,
                             parentTaskDefinitionId = parentTaskDefinitionId,
                             repository = createTaskRepository,
+                            initialDate = if (parentTaskDefinitionId == null) createTaskInitialDate else null,
+                            initialDueTime = if (parentTaskDefinitionId == null) createTaskInitialDueTime else null,
                             onLanguageChange = changeLanguage,
                             onLogout = logout,
                             onNavigate = navigate,
@@ -784,18 +803,24 @@ class MainActivity : ComponentActivity() {
                                     if (parentTaskDefinitionId != null) {
                                         AppDestination.TASK_DETAILS
                                     } else {
-                                        AppDestination.TASKS
+                                        createTaskReturnDestination
                                     }
                                 parentTaskDefinitionId = null
+                                createTaskInitialDate = null
+                                createTaskInitialDueTime = null
+                                createTaskReturnDestination = AppDestination.TASKS
                             },
                             onCreated = {
                                 destination =
                                     if (parentTaskDefinitionId != null) {
                                         AppDestination.TASK_DETAILS
                                     } else {
-                                        AppDestination.TASKS
+                                        createTaskReturnDestination
                                     }
                                 parentTaskDefinitionId = null
+                                createTaskInitialDate = null
+                                createTaskInitialDueTime = null
+                                createTaskReturnDestination = AppDestination.TASKS
                             },
                             onUnauthorized = unauthorized
                         )
