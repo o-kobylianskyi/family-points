@@ -65,3 +65,10 @@ Review `AGENTS.md`, project state, impact register, architecture decisions, Andr
 - Added localized Edit to Android's management section, routed to the existing task form with task/participant values populated, then used the existing server PUT endpoint and returned to details. Editing excludes its own title from duplicate checks and hides template selection.
 - Latest source commit: `f85228cb79368673f4fa17bdb6d4423dd8f189dd`. Source commits in this batch: `378ec61cbd8d0e373eb4ef05473e72dd367f7105`, `a4e665294b5ca301dc3a2746a5b3105d4030807a`, `49e52868b1cfedc68407698a51ae6932250cb857`, `bf6eeefd74d8e9d92327d307eeb8519dcdf967aa`, `03053853e3ee29356ab89dd228eebe1511a3cf06`, `b37f5d9f8f0dde3ab1fd4f7a0aa952fdbbbf7113`, `8cdd81b58b5052ce861e6f178697cd3d9dd140a1`, `f85228cb79368673f4fa17bdb6d4423dd8f189dd`.
 - No backend contract/database changes. No tests, Gradle build, CI, emulator or device verification. Next: pull `main`, build, confirm only managers see Edit, edit/save a task, and verify return to the same details/calendar context with refreshed values.
+
+
+## 2026-12-27 Dashboard task cards
+
+- Root cause: dashboard cards rendered title/status but had no click handler. Added card click and Activity route to the existing task details screen, passing definition ID, scheduled date and slot key; Back returns to Dashboard.
+- Source commits: `031b6a66406bb18cb171773477bdc86b1e96f6e2` and `641e0d95a54d48d78d21967026db704d92d5cf37`.
+- No backend/API or database changes. No tests, Gradle build, CI, emulator or device verification. Pull `main`; verify dashboard tap opens the matching task execution and Back returns Home.
