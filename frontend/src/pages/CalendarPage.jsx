@@ -231,10 +231,7 @@ export default function CalendarPage(){
             </button>}
           </div>
           {timelineSegments.map(segment=>{
-            if(segment.type==='hour')return <div className="fp-cal-hour" key={'hour-'+segment.hour}>
-              <time>{hourLabel(segment.hour)}</time>
-              <div className="fp-cal-hour-content">{segment.events.map((event,index)=><EventCard key={event.key||index} event={event} t={t}/>)}</div>
-            </div>
+            if(segment.type==='hour')return renderHourRow(segment.hour,segment.events)
             const key=String(segment.start)+'-'+segment.end
             const expanded=expandedGaps.includes(key)
             const range=hourLabel(segment.start)+'–'+hourLabel(segment.end+1)
@@ -242,16 +239,7 @@ export default function CalendarPage(){
               <button type="button" className="fp-cal-gap-toggle" aria-label={t.expandGap+': '+range} aria-expanded="false" onClick={()=>toggleGap(key)}>＋</button>
               <span className="fp-cal-gap-line" aria-hidden="true"/>
             </div>
-            return Array.from({length:segment.end-segment.start+1},(_,index)=>{
-              const hour=segment.start+index
-              return <div className="fp-cal-hour fp-cal-hour-empty" key={'gap-'+key+'-hour-'+hour}>
-                {index===0?<div className="fp-cal-hour-label">
-                  <button type="button" className="fp-cal-hour-toggle" aria-label={t.collapseGap+': '+range} aria-expanded="true" onClick={()=>toggleGap(key)}>−</button>
-                  <time>{hourLabel(hour)}</time>
-                </div>:<time>{hourLabel(hour)}</time>}
-                <div className="fp-cal-hour-content"/>
-              </div>
-            })
+            return Array.from({length:segment.end-segment.start+1},(_,index)=>renderHourRow(segment.start+index,[],key))
           })}
           {dayEvents.some(e=>!eventTime(e))&&<div className="fp-cal-untimed"><strong>{t.untimed}</strong>{dayEvents.filter(e=>!eventTime(e)).map((e,i)=><EventCard key={e.key||i} event={e} t={t}/>)}</div>}
         </div>}
