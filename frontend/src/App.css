@@ -5798,3 +5798,24 @@ button:focus-visible {
     gap: 8px;
   }
 }
+
+/* Keep one frame around the multi-execution checkbox; the inner row is the control. */
+.create-task-modal .task-multi-slots-section {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.create-task-modal .task-time-scroll {
+  height: 170px;
+  gap: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  scroll-snap-type: y mandatory;
+}
+.create-task-modal .task-time-scroll button {
+  box-sizing: border-box;
+  height: 34px;
+  min-height: 34px;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
