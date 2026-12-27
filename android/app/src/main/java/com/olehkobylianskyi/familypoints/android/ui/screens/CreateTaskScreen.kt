@@ -38,6 +38,7 @@ import com.olehkobylianskyi.familypoints.android.data.PointTypeResponse
 import com.olehkobylianskyi.familypoints.android.data.TaskActorRef
 import com.olehkobylianskyi.familypoints.android.data.TaskDefinitionCreateRequest
 import com.olehkobylianskyi.familypoints.android.data.TaskDefinitionResponse
+import com.olehkobylianskyi.familypoints.android.data.TaskParticipantResponse
 import com.olehkobylianskyi.familypoints.android.data.WorkspaceMemberResponse
 import com.olehkobylianskyi.familypoints.android.i18n.AppLanguage
 import com.olehkobylianskyi.familypoints.android.i18n.createTaskStrings
@@ -68,6 +69,8 @@ fun CreateTaskScreen(
     repository: CreateTaskRepository,
     initialDate: String? = null,
     initialDueTime: String? = null,
+    initialTask: TaskDefinitionResponse? = null,
+    initialParticipants: List<TaskParticipantResponse> = emptyList(),
     onLanguageChange: (AppLanguage) -> Unit,
     onLogout: () -> Unit,
     onNavigate: (DashboardDestination) -> Unit,
@@ -92,43 +95,47 @@ fun CreateTaskScreen(
     var templateMenuOpen by remember { mutableStateOf(false) }
     var chosenTemplateId by remember { mutableStateOf<Long?>(null) }
     var templateWarning by remember { mutableStateOf("") }
-    var title by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var mandatory by remember { mutableStateOf(false) }
-    var delegationAllowed by remember { mutableStateOf(false) }
+    var title by remember(initialTask?.id) { mutableStateOf(initialTask?.title.orEmpty()) }
+    var description by remember(initialTask?.id) { mutableStateOf(initialTask?.description.orEmpty()) }
+    var mandatory by remember(initialTask?.id) { mutableStateOf(initialTask?.mandatory ?: false) }
+    var delegationAllowed by remember(initialTask?.id) { mutableStateOf(initialTask?.delegationAllowed ?: false) }
 
-    var recurrenceType by remember { mutableStateOf("ONCE") }
-    var startDate by remember(currentUser.workspaceId, initialDate) {
-        mutableStateOf(initialDate ?: LocalDate.now().toString())
+    var recurrenceType by remember(initialTask?.id) { mutableStateOf(initialTask?.recurrenceType ?: "ONCE") }
+    var startDate by remember(currentUser.workspaceId, initialDate, initialTask?.id) {
+        mutableStateOf(initialTask?.startDate ?: initialDate ?: LocalDate.now().toString())
     }
-    var endDate by remember { mutableStateOf("") }
-    var recurrenceDayOfWeek by remember { mutableStateOf(1) }
-    var recurrenceDayOfMonth by remember { mutableStateOf("1") }
-    var dueTime by remember(currentUser.workspaceId, initialDueTime) { mutableStateOf(initialDueTime.orEmpty()) }
+    var endDate by remember(initialTask?.id) { mutableStateOf(initialTask?.endDate.orEmpty()) }
+    var recurrenceDayOfWeek by remember(initialTask?.id) { mutableStateOf(initialTask?.recurrenceDayOfWeek ?: 1) }
+    var recurrenceDayOfMonth by remember(initialTask?.id) { mutableStateOf((initialTask?.recurrenceDayOfMonth ?: 1).toString()) }
+    var dueTime by remember(currentUser.workspaceId, initialDueTime, initialTask?.id) { mutableStateOf(initialTask?.dueTime?.take(5) ?: initialDueTime.orEmpty()) }
     var timePickerOpen by remember { mutableStateOf(false) }
     var useMultipleTimes by remember { mutableStateOf(false) }
     var slotTimes by remember { mutableStateOf(listOf("09:00", "15:00")) }
 
-    var administrators by remember {
-        mutableStateOf<Set<String>>(emptySet())
+    var administrators by remember(initialTask?.id, initialParticipants) {
+        mutableStateOf(initialParticipants.filter { it.role == "ADMIN" }.map { "${it.actorType}:${it.actorId}" }.toSet())
     }
-    var observers by remember {
-        mutableStateOf<Set<String>>(emptySet())
+    var observers by remember(initialTask?.id, initialParticipants) {
+        mutableStateOf(initialParticipants.filter { it.role == "OBSERVER" }.map { "${it.actorType}:${it.actorId}" }.toSet())
     }
-    var executors by remember {
-        mutableStateOf<Set<String>>(emptySet())
+    var executors by remember(initialTask?.id, initialParticipants, currentUser.memberId) {
+        val selected = initialParticipants.filter { it.role == "EXECUTOR" }.map { "${it.actorType}:${it.actorId}" }.toSet()
+        mutableStateOf(selected.ifEmpty {
+            initialTask?.assignedMemberId?.let { setOf("MEMBER:$it") }
+                ?: if (initialTask == null) setOf("MEMBER:${currentUser.memberId}") else emptySet()
+        })
     }
 
     var economyPreset by remember {
         mutableStateOf(EconomyPreset.SIMPLE)
     }
 
-    var rewardPointTypeId by remember { mutableStateOf<Long?>(null) }
-    var penaltyPointTypeId by remember { mutableStateOf<Long?>(null) }
-    var rewardAmount by remember { mutableStateOf("10") }
-    var penaltyAmount by remember { mutableStateOf("5") }
-    var rewardReputation by remember { mutableStateOf("1") }
-    var penaltyReputation by remember { mutableStateOf("1") }
+    var rewardPointTypeId by remember(initialTask?.id) { mutableStateOf(initialTask?.rewardPointTypeId) }
+    var penaltyPointTypeId by remember(initialTask?.id) { mutableStateOf(initialTask?.penaltyPointTypeId) }
+    var rewardAmount by remember(initialTask?.id) { mutableStateOf(initialTask?.rewardAmount?.toString() ?: if (initialTask == null) "10" else "") }
+    var penaltyAmount by remember(initialTask?.id) { mutableStateOf(initialTask?.penaltyAmount?.toString() ?: if (initialTask == null) "5" else "") }
+    var rewardReputation by remember(initialTask?.id) { mutableStateOf(initialTask?.rewardReputationAmount?.toString() ?: if (initialTask == null) "1" else "") }
+    var penaltyReputation by remember(initialTask?.id) { mutableStateOf(initialTask?.penaltyReputationAmount?.toString() ?: if (initialTask == null) "1" else "") }
 
     var recurrenceMenuOpen by remember { mutableStateOf(false) }
     var weekDayMenuOpen by remember { mutableStateOf(false) }
@@ -228,10 +235,11 @@ fun CreateTaskScreen(
 
         if (
             data.definitions.any {
-                it.title.trim().equals(
-                    trimmedTitle,
-                    ignoreCase = true
-                )
+                it.id != initialTask?.id &&
+                    it.title.trim().equals(
+                        trimmedTitle,
+                        ignoreCase = true
+                    )
             }
         ) {
             error = text.duplicateTitle
@@ -317,9 +325,9 @@ fun CreateTaskScreen(
             targetGroupId = null,
             preferredMemberId = null,
             responsibleMemberId = null,
-            parentTaskDefinitionId = parentTaskDefinitionId,
+            parentTaskDefinitionId = initialTask?.parentTaskDefinitionId ?: parentTaskDefinitionId,
             delegationAllowed = delegationAllowed,
-            roleMatchMode = "ANY",
+            roleMatchMode = initialTask?.roleMatchMode ?: "ANY",
             requiredGroupRoleIds = emptyList(),
             administrators = actorRefs(administrators),
             observers = actorRefs(observers),
@@ -372,11 +380,16 @@ fun CreateTaskScreen(
             saving = true
             error = ""
             try {
-                val created = repository.create(
-                    currentUser.workspaceId,
-                    request
-                )
-                onCreated(created)
+                val saved = if (initialTask != null) {
+                    repository.update(
+                        currentUser.workspaceId,
+                        initialTask.id,
+                        request
+                    )
+                } else {
+                    repository.create(currentUser.workspaceId, request)
+                }
+                onCreated(saved)
             } catch (exception: RetrofitHttpException) {
                 if (exception.code() == 401) {
                     onUnauthorized()
@@ -533,7 +546,7 @@ fun CreateTaskScreen(
                     executors.isNotEmpty()
             ) {
                 Text(
-                    if (saving) text.saving else text.create
+                    if (saving) text.saving else if (initialTask == null) text.create else text.save
                 )
             }
         }
@@ -546,10 +559,10 @@ fun CreateTaskScreen(
         ) {
         item {
             Text(
-                text.title,
+                if (initialTask == null) text.title else text.editTitle,
                 style = MaterialTheme.typography.headlineMedium
             )
-            Text(text.description)
+            Text(if (initialTask == null) text.description else text.editDescription)
         }
 
         if (parentTaskDefinitionId != null) {
