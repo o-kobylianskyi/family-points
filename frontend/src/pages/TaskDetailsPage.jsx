@@ -6,7 +6,6 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/authContextValue'
 import CreateTaskModal from '../components/CreateTaskModal'
 import EntityMedia from '../components/EntityMedia'
-import TaskScheduleEditor from '../components/TaskScheduleEditor'
 import TaskRewardNegotiationModal from '../components/TaskRewardNegotiationModal'
 import { getWorkspaceMembers } from '../api/workspaceApi'
 import {
@@ -328,7 +327,6 @@ function TaskDetailsPage() {
             </button>
           </div>
         </div>
-        <TaskScheduleEditor definitionId={task.id} onChanged={load} />
       </section>}
 
       <section className="task-details-card">
@@ -360,6 +358,7 @@ function TaskDetailsPage() {
           defaultMemberId={task.assignedMemberId ?? currentUser.memberId}
           initialTask={task}
           initialParticipants={participants}
+          onScheduleChanged={load}
           onClose={() => setEditOpen(false)}
           onCreated={async () => { setEditOpen(false); await load() }}
         />
