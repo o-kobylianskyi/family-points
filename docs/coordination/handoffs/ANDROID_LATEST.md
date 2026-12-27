@@ -47,3 +47,11 @@ Read `AGENTS.md`, `docs/coordination/PROJECT_STATE.md`, `IMPACT_REGISTER.md`, `A
 ## Ready-to-paste continuation update
 
 Review `AGENTS.md`, project state, impact register, architecture decisions, Android log and this handoff; check latest `main`. On the Windows checkout, pull and run the Android app. Verify: (1) tap hour/time highlights row and plus stays top-right, (2) choose Task and see date/deadline prefilled, (3) cancel or create returns to the selected day, (4) Event is disabled with API-unavailable reason, and (5) tapping a task card opens details and Back returns to Calendar. Do not claim PASS before actual build/device evidence. No backend/API work is needed for this UI parity change.
+
+
+## 2026-12-27 deadline time picker parity
+
+- Web task form reviewed: deadline is selected with a centered hour/minute wheel and has clear and done actions. Android now uses the same interaction in `CreateTaskScreen`; selected calendar time is passed through, blank time opens at 18:00, and clearing sends no deadline.
+- Android supports localized labels for UK/DE/EN/RU. The wheel has 24 hour values and 60 minute values, snap-centered selection, and tap-to-center.
+- Source commits: `5c7cf036cdd93ae7b4bf960bcbae3be5c5186692`, `6dcf22d98e00013b6c7595c59d92e63740a074b2`, `353bbfe0b7e4e4c2f6e5a65946a7411c4f5e2c00`, `8958340955144540e83c7b03e18e63d8667e05c2`. Journal update commit: `6c68eaeeecc4da865bb5ffcae11be97076cbcd04`.
+- No API/backend/database changes. No tests, Gradle build, CI, emulator or device verification was run. Pull current `main`, sync and build in Android Studio, then verify wheel snapping, no-time clear, and calendar-prefilled time.
