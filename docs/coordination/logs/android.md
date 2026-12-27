@@ -979,3 +979,9 @@ Read `docs/coordination/ARCHITECTURE_CHAT_HANDOFF_20261027.md` and `docs/coordin
 - Android now shows localized Edit in the management card, routes to the existing task form populated with definition and participant data, excludes the current definition from duplicate-title validation, submits updates through the same PUT endpoint, and returns to task details for refresh. Template selection is hidden during edit.
 - Source commits: `378ec61cbd8d0e373eb4ef05473e72dd367f7105` (PUT API), `a4e665294b5ca301dc3a2746a5b3105d4030807a` (repository), `49e52868b1cfedc68407698a51ae6932250cb857` and `bf6eeefd74d8e9d92327d307eeb8519dcdf967aa` (localized labels), `03053853e3ee29356ab89dd228eebe1511a3cf06` and `f85228cb79368673f4fa17bdb6d4423dd8f189dd` (edit form), `b37f5d9f8f0dde3ab1fd4f7a0aa952fdbbbf7113` (details button), `8cdd81b58b5052ce861e6f178697cd3d9dd140a1` (navigation).
 - No Backend/API contract or database changes. No tests, Gradle build, CI, emulator or device verification run. Compile and end-to-end update behavior remain to be verified on Android Studio/device.
+
+
+## 2026-12-27 — Open task details from Android dashboard (source only)
+- Dashboard task cards had no click handler. Added full-card tap navigation passing task definition ID, scheduled date and slot key to TaskDetailsScreen; Back returns to Dashboard. Existing Calendar and Tasks navigation remains wired independently.
+- Source commits: `031b6a66406bb18cb171773477bdc86b1e96f6e2` (clickable task card), `641e0d95a54d48d78d21967026db704d92d5cf37` (route wiring).
+- No API or database changes. No tests, Gradle build, CI, emulator or device verification run. Pull `main` and verify tapping a dashboard task opens its matching execution details and Back returns Home.
