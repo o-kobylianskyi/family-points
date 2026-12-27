@@ -105,6 +105,7 @@ fun CreateTaskScreen(
     var recurrenceDayOfWeek by remember { mutableStateOf(1) }
     var recurrenceDayOfMonth by remember { mutableStateOf("1") }
     var dueTime by remember(currentUser.workspaceId, initialDueTime) { mutableStateOf(initialDueTime.orEmpty()) }
+    var timePickerOpen by remember { mutableStateOf(false) }
     var useMultipleTimes by remember { mutableStateOf(false) }
     var slotTimes by remember { mutableStateOf(listOf("09:00", "15:00")) }
 
@@ -438,6 +439,27 @@ fun CreateTaskScreen(
         } finally {
             loading = false
         }
+    }
+
+    if (timePickerOpen) {
+        DeadlineTimePickerDialog(
+            initialTime = dueTime,
+            title = text.dueTimeDialog,
+            hoursLabel = text.dueTimeHours,
+            minutesLabel = text.dueTimeMinutes,
+            hint = text.dueTimeHint,
+            clearLabel = text.dueTimeClear,
+            doneLabel = text.dueTimeDone,
+            onDismiss = { timePickerOpen = false },
+            onClear = {
+                dueTime = ""
+                timePickerOpen = false
+            },
+            onConfirm = { selectedTime ->
+                dueTime = selectedTime
+                timePickerOpen = false
+            }
+        )
     }
 
     if (dateField != null) {
@@ -800,19 +822,23 @@ fun CreateTaskScreen(
         }
 
         item {
-            OutlinedTextField(
-                value = dueTime,
-                onValueChange = { dueTime = it.take(5) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(text.dueTime) },
-                supportingText = {
-                    Text(text.dueTimeHint)
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(text.dueTime)
+                OutlinedButton(
+                    onClick = { timePickerOpen = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = dueTime.ifBlank { text.dueTimeChoose },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Text(
+                    text.dueTimeHint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            )
+            }
         }
 
         item {
