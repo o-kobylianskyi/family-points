@@ -599,7 +599,7 @@ fun CreateTaskScreen(
             }
         }
 
-        if (parentTaskDefinitionId == null) item {
+        if (parentTaskDefinitionId == null && initialTask == null) item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(when (language) {
                     AppLanguage.UK -> "Шаблон завдання"
