@@ -44,7 +44,7 @@ public class TaskScheduleSlotController {
             this(slotKey, scheduledTime, null, null);
         }
         LocalTime effectiveStart() { return startTime != null ? startTime : scheduledTime; }
-        LocalTime effectiveEnd() { return endTime != null ? endTime : (effectiveStart() == null ? null : (effectiveStart().getHour() == 23 ? LocalTime.of(23, 59) : effectiveStart().plusHours(1))); }
+        LocalTime effectiveEnd() { return endTime != null ? endTime : defaultEndTime(effectiveStart()); }
     }
 
     public record SlotResponse(Long id, String slotKey, LocalTime scheduledTime,
@@ -93,7 +93,7 @@ public class TaskScheduleSlotController {
             this(scheduledTime, null, null, enabled);
         }
         LocalTime effectiveStart() { return startTime != null ? startTime : scheduledTime; }
-        LocalTime effectiveEnd() { return endTime != null ? endTime : (effectiveStart() == null ? null : effectiveStart().plusHours(1)); }
+        LocalTime effectiveEnd() { return endTime != null ? endTime : defaultEndTime(effectiveStart()); }
     }
 
     @PutMapping("/{slotId}")
@@ -127,6 +127,13 @@ public class TaskScheduleSlotController {
                             + ", enabled " + oldEnabled + " -> " + saved.isEnabled());
         }
         return SlotResponse.from(saved);
+    }
+
+    private static LocalTime defaultEndTime(LocalTime startTime) {
+        if (startTime == null) return null;
+        int startMinute = startTime.getHour() * 60 + startTime.getMinute();
+        int endMinute = Math.min(startMinute + 60, 23 * 60 + 59);
+        return LocalTime.of(endMinute / 60, endMinute % 60);
     }
 
     @PatchMapping("/{slotId}/enabled")
