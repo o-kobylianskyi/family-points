@@ -2,14 +2,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/authContextValue'
+import { getWorkspaceMembers } from '../api/workspaceApi'
+import { getTaskDefinitions } from '../api/taskApi'
+import CreateTaskModal from '../components/CreateTaskModal'
 import { getCalendar, getCalendarTimeZone, setCalendarTimeZone } from '../api/calendarApi'
 import './CalendarPage.css'
 
 const translations={
- uk:{title:'Календар',today:'Сьогодні',day:'День',week:'Тиждень',month:'Місяць',tasks:'Завдання',rewards:'Винагороди',all:'Усі',noEvents:'На цей день подій немає',timezone:'Часовий пояс',save:'Зберегти',deadline:'Дедлайн',window:'Вікно отримання',planned:'Заплановано',loading:'Оновлення',untimed:'Без точного часу',notStart:'Час означає дедлайн, а не початок завдання',settings:'Налаштування часу',retry:'Повторити',expandAll:'Розгорнути все',collapseAll:'Згорнути все',expandGap:'Розгорнути порожні години',collapseGap:'Згорнути порожні години'},
- de:{title:'Kalender',today:'Heute',day:'Tag',week:'Woche',month:'Monat',tasks:'Aufgaben',rewards:'Belohnungen',all:'Alle',noEvents:'Keine Ereignisse an diesem Tag',timezone:'Zeitzone',save:'Speichern',deadline:'Frist',window:'Belohnungsfenster',planned:'Geplant',loading:'Aktualisieren',untimed:'Ohne Uhrzeit',notStart:'Aufgabenzeit ist die Frist, nicht die Startzeit',settings:'Zeiteinstellungen',retry:'Erneut laden',expandAll:'Alle ausklappen',collapseAll:'Alle einklappen',expandGap:'Leere Stunden ausklappen',collapseGap:'Leere Stunden einklappen'},
- en:{title:'Calendar',today:'Today',day:'Day',week:'Week',month:'Month',tasks:'Tasks',rewards:'Rewards',all:'All',noEvents:'No events for this day',timezone:'Time zone',save:'Save',deadline:'Deadline',window:'Reward window',planned:'Planned',loading:'Updating',untimed:'No exact time',notStart:'Task times are deadlines, not start times',settings:'Time settings',retry:'Retry',expandAll:'Expand all',collapseAll:'Collapse all',expandGap:'Expand empty hours',collapseGap:'Collapse empty hours'},
- ru:{title:'Календарь',today:'Сегодня',day:'День',week:'Неделя',month:'Месяц',tasks:'Задания',rewards:'Награды',all:'Все',noEvents:'На этот день событий нет',timezone:'Часовой пояс',save:'Сохранить',deadline:'Срок',window:'Окно получения',planned:'Запланировано',loading:'Обновление',untimed:'Без точного времени',notStart:'Время задания — срок, а не начало',settings:'Настройки времени',retry:'Повторить',expandAll:'Развернуть все',collapseAll:'Свернуть все',expandGap:'Развернуть пустые часы',collapseGap:'Свернуть пустые часы'},
+ uk:{title:'Календар',today:'Сьогодні',day:'День',week:'Тиждень',month:'Місяць',tasks:'Завдання',rewards:'Винагороди',all:'Усі',noEvents:'На цей день подій немає',timezone:'Часовий пояс',save:'Зберегти',deadline:'Дедлайн',window:'Вікно отримання',planned:'Заплановано',loading:'Оновлення',untimed:'Без точного часу',notStart:'Час означає дедлайн, а не початок завдання',settings:'Налаштування часу',retry:'Повторити',addTask:'Завдання',addEvent:'Подію',addAtHour:'Додати запис на',eventNotReady:'Створення подій стане доступне після підключення API календарних подій',expandAll:'Розгорнути все',collapseAll:'Згорнути все',expandGap:'Розгорнути порожні години',collapseGap:'Згорнути порожні години'},
+ de:{title:'Kalender',today:'Heute',day:'Tag',week:'Woche',month:'Monat',tasks:'Aufgaben',rewards:'Belohnungen',all:'Alle',noEvents:'Keine Ereignisse an diesem Tag',timezone:'Zeitzone',save:'Speichern',deadline:'Frist',window:'Belohnungsfenster',planned:'Geplant',loading:'Aktualisieren',untimed:'Ohne Uhrzeit',notStart:'Aufgabenzeit ist die Frist, nicht die Startzeit',settings:'Zeiteinstellungen',retry:'Erneut laden',addTask:'Aufgabe',addEvent:'Ereignis',addAtHour:'Eintrag hinzufügen um',eventNotReady:'Ereignisse sind nach Anbindung der Kalender-API verfügbar',expandAll:'Alle ausklappen',collapseAll:'Alle einklappen',expandGap:'Leere Stunden ausklappen',collapseGap:'Leere Stunden einklappen'},
+ en:{title:'Calendar',today:'Today',day:'Day',week:'Week',month:'Month',tasks:'Tasks',rewards:'Rewards',all:'All',noEvents:'No events for this day',timezone:'Time zone',save:'Save',deadline:'Deadline',window:'Reward window',planned:'Planned',loading:'Updating',untimed:'No exact time',notStart:'Task times are deadlines, not start times',settings:'Time settings',retry:'Retry',addTask:'Task',addEvent:'Event',addAtHour:'Add entry at',eventNotReady:'Event creation will be available after the calendar API is connected',expandAll:'Expand all',collapseAll:'Collapse all',expandGap:'Expand empty hours',collapseGap:'Collapse empty hours'},
+ ru:{title:'Календарь',today:'Сегодня',day:'День',week:'Неделя',month:'Месяц',tasks:'Задания',rewards:'Награды',all:'Все',noEvents:'На этот день событий нет',timezone:'Часовой пояс',save:'Сохранить',deadline:'Срок',window:'Окно получения',planned:'Запланировано',loading:'Обновление',untimed:'Без точного времени',notStart:'Время задания — срок, а не начало',settings:'Настройки времени',retry:'Повторить',addTask:'Задание',addEvent:'Событие',addAtHour:'Добавить запись на',eventNotReady:'Создание событий станет доступно после подключения API календарных событий',expandAll:'Развернуть все',collapseAll:'Свернуть все',expandGap:'Развернуть пустые часы',collapseGap:'Свернуть пустые часы'},
 }
 const timezoneChoices = [
   ['Europe/Berlin','Berlin / Deutschland'],
@@ -59,6 +62,7 @@ export default function CalendarPage(){
   const {currentUser,getAccessToken}=useAuth()
   const workspaceId=currentUser.workspaceId
   const canManage=currentUser.permissions?.some(p=>['MANAGE_WORKSPACE','ADMIN_OVERRIDE'].includes(p))
+  const canCreateTasks=currentUser.memberType!=='CHILD'&&(currentUser.permissions?.includes('CREATE_TASKS')||currentUser.permissions?.includes('ADMIN_OVERRIDE'))
   const [today,setToday]=useState(()=>iso(new Date()))
   const [focus,setFocus]=useState(()=>iso(new Date()))
   const [view,setView]=useState('week')
@@ -70,6 +74,13 @@ export default function CalendarPage(){
   const [zoneBusy,setZoneBusy]=useState(false)
   const [showSettings,setShowSettings]=useState(false)
   const [expandedGaps,setExpandedGaps]=useState([])
+  const [selectedHour,setSelectedHour]=useState(null)
+  const [actionMenuHour,setActionMenuHour]=useState(null)
+  const [taskCreateTarget,setTaskCreateTarget]=useState(null)
+  const [taskCreateMembers,setTaskCreateMembers]=useState([])
+  const [taskDefinitions,setTaskDefinitions]=useState([])
+  const [taskCreateBusy,setTaskCreateBusy]=useState(false)
+  const [taskCreateError,setTaskCreateError]=useState('')
   const [refresh,setRefresh]=useState(0)
   const interval=useMemo(()=>{
     if(view==='day')return {from:focus,to:focus}
@@ -110,7 +121,7 @@ export default function CalendarPage(){
     catch(err){setError(err.message)}finally{setZoneBusy(false)}
   }
   const dayEvents=grouped.get(focus)||[]
-  useEffect(()=>{setExpandedGaps([])},[focus])
+  useEffect(()=>{setExpandedGaps([]);setSelectedHour(null);setActionMenuHour(null)},[focus])
   const timelineSegments=useMemo(()=>{
     const byHour=new Map()
     for(const event of dayEvents){
