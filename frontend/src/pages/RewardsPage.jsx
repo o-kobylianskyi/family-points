@@ -4,6 +4,9 @@ import { templateCategoryLabel } from '../utils/templateCategoryLabels'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import NumberInput from '../components/NumberInput'
+import MemberAvatar from '../components/MemberAvatar'
+import { getWorkspaceMembers } from '../api/workspaceApi'
+import { rewardMemberTarget, rewardMemberRows, rewardMemberChoices, rewardMemberViewKey, rewardMemberSnapshot } from '../utils/rewardMemberScope'
 
 import { useAuth } from '../context/authContextValue'
 import { getPointTypes, getPointNameForms } from '../api/economyApi'
@@ -125,8 +128,11 @@ function RewardsPageContent() {
   const identity = [currentUser.accountId ?? currentUser.userId ?? currentUser.id, currentUser.workspaceId, currentUser.memberId].join(':')
   const [currencyForms, setCurrencyForms] = useState({})
 
-  const [balances, setBalances] = useState([])
-  const [reputation, setReputation] = useState(null)
+  const [members, setMembers] = useState([])
+  const [memberError, setMemberError] = useState('')
+  const [selectedMemberId, setSelectedMemberId] = useState(null)
+  const [memberView, setMemberView] = useState(null)
+  const [memberRevision, setMemberRevision] = useState(0)
   const [notice, setNotice] = useState('')
   const actionLock = useRef(false)
   const purchaseLocks = useRef(new Set())
@@ -169,14 +175,50 @@ function RewardsPageContent() {
   const [reviewingRequestId, setReviewingRequestId] = useState(null)
   const [reviewForm, setReviewForm] = useState(emptyReviewForm)
 
-  const myRequestForReward = (rewardId) => requests.filter((request) =>
+  const targetRequestForReward = (rewardId) => visibleRequests.filter((request) =>
     request.rewardDefinitionId === rewardId &&
-    request.requestedByMemberId === currentUser.memberId &&
     ['REQUESTED', 'APPROVED', 'WAITING_REQUIREMENTS', 'READY_TO_PURCHASE'].includes(request.status)
   ).sort((a, b) => b.id - a.id)[0]
 
   const canManage = currentUser.permissions?.includes('MANAGE_REWARDS')
     || currentUser.permissions?.includes('ADMIN_OVERRIDE')
+  const choices = rewardMemberChoices(members, currentUser.workspaceId)
+  const targetMemberId = rewardMemberTarget(currentUser.memberId, selectedMemberId, canManage, choices)
+  const viewingSelf = String(targetMemberId) === String(currentUser.memberId)
+  const viewKey = rewardMemberViewKey(identity, targetMemberId, memberRevision)
+  const snapshot = rewardMemberSnapshot(memberView, viewKey)
+  const balances = snapshot?.balances || []
+  const reputation = snapshot?.reputation ?? null
+  const visibleRequests = rewardMemberRows(requests, targetMemberId, 'requestedByMemberId')
+  const visiblePurchases = rewardMemberRows(purchases, targetMemberId)
+  const visibleObligations = rewardMemberRows(obligations, targetMemberId)
+
+  useEffect(() => {
+    if (!canManage) return
+    let active = true
+    getWorkspaceMembers(getAccessToken(), currentUser.workspaceId)
+      .then(data => { if (active) { setMembers(rewardMemberChoices(data, currentUser.workspaceId)); setMemberError('') } })
+      .catch(failure => { if (active) { setMembers([]); setMemberError(failure.message) } })
+    return () => { active = false }
+  }, [canManage, currentUser.workspaceId, getAccessToken])
+
+  useEffect(() => {
+    let active = true
+    const token = getAccessToken()
+    const workspaceId = currentUser.workspaceId
+    Promise.allSettled([
+      getMemberBalances(token, workspaceId, targetMemberId),
+      viewingSelf ? getMyReputation(token) : Promise.resolve(null),
+    ]).then(([balanceResult, reputationResult]) => {
+      if (!active) return
+      setMemberView({ key: viewKey,
+        balances: balanceResult.status === 'fulfilled' ? balanceResult.value.balances || [] : [],
+        reputation: reputationResult.status === 'fulfilled' ? reputationResult.value?.balance ?? null : null,
+        error: balanceResult.status === 'rejected' ? balanceResult.reason?.message :
+          reputationResult.status === 'rejected' ? reputationResult.reason?.message : '' })
+    })
+    return () => { active = false }
+  }, [viewKey, targetMemberId, viewingSelf, getAccessToken, currentUser.workspaceId])
 
   const templateCategory = item => { try { return JSON.parse(item.definitionJson || '{}')?.category || 'other' } catch { return 'other' } }
   const templateCategories = [...new Set(rewardTemplates.map(templateCategory))].sort()
@@ -186,6 +228,12 @@ function RewardsPageContent() {
   const requestTemplateCategories = [...new Set(requestTemplates.map(requestCategoryOf))].sort()
   const requestTemplateOptions = requestTemplates.filter(item => requestTemplateCategory === 'ALL' || requestCategoryOf(item) === requestTemplateCategory)
   const language = i18n.language.split('-')[0]
+  const memberWords = ({
+    uk: ['Член сім’ї', 'Репутація іншого учасника поки недоступна', 'Каталог сім’ї. Перегляд іншого учасника не дозволяє отримувати нагороди від його імені.', 'Баланс учасника'],
+    ru: ['Член семьи', 'Репутация другого участника пока недоступна', 'Каталог семьи. Просмотр другого участника не позволяет получать награды от его имени.', 'Баланс участника'],
+    de: ['Familienmitglied', 'Reputation anderer Mitglieder derzeit nicht verfügbar', 'Familienkatalog. In dieser Ansicht können keine Belohnungen im Namen anderer Mitglieder eingelöst werden.', 'Guthaben des Mitglieds'],
+    en: ['Family member', 'Reputation of another member is not available yet', 'Family catalog. Viewing another member does not allow claiming rewards on their behalf.', 'Member balance'],
+  }[language] || ['Family member', 'Reputation of another member is not available yet', 'Family catalog. Viewing another member does not allow claiming rewards on their behalf.', 'Member balance'])
   const labels = useMemo(() => ({
     uk: ['На основі шаблону', 'Без шаблону', 'Категорія шаблону', 'Усі категорії', 'Шаблон нагороди не завантажено', 'Значення необхідно перевірити перед створенням або надсиланням запиту'],
     ru: ['На основе шаблона', 'Без шаблона', 'Категория шаблона', 'Все категории', 'Не удалось загрузить шаблон награды', 'Проверьте значения перед созданием или отправкой запроса'],
@@ -258,8 +306,6 @@ function RewardsPageContent() {
         obligationData,
         pointTypeData,
         taskData,
-        balanceData,
-        reputationData,
       ] = await Promise.all([
         getRewards(token, workspaceId),
         getRewardCategories(token, workspaceId),
@@ -268,13 +314,10 @@ function RewardsPageContent() {
         getOpenRewardObligations(token, workspaceId),
         getPointTypes(token, workspaceId),
         getTaskDefinitions(token, workspaceId),
-        getMemberBalances(token, workspaceId, currentUser.memberId),
-        getMyReputation(token),
       ])
 
       if (identityRef.current !== identityAtStart) return
-      setBalances(balanceData.balances || [])
-      setReputation(reputationData.balance)
+      setMemberRevision(value => value + 1)
       setRewards(rewardData)
       setCategories(categoryData)
       setRequests(requestData)
@@ -629,22 +672,35 @@ function RewardsPageContent() {
         </div>
       </div>
 
+      {canManage && choices.length > 0 && <div className="member-selector" role="group" aria-label={memberWords[0]}>
+        {choices.map(member => <button key={member.id} type="button"
+          className={`member-selector-button${String(member.id) === String(targetMemberId) ? ' active' : ''}`}
+          aria-pressed={String(member.id) === String(targetMemberId)}
+          disabled={processing || templateBusy || pendingPurchases.length > 0}
+          onClick={() => { setSelectedMemberId(member.id); setMemberRevision(value => value + 1); setReviewingRequestId(null); setCustomRequestTitle(''); setCustomRequestDescription(''); setSelectedRequestTemplateId(''); setNotice('') }}>
+          <MemberAvatar memberId={member.id} name={member.name} className="selector-avatar" />
+          <span><strong>{member.name}</strong><small>{t(`memberType.${member.memberType}`)}</small></span>
+        </button>)}
+      </div>}
+      {memberError && canManage && <div className="page-error" role="alert">{memberError}</div>}
+      {snapshot?.error && <div className="page-error" role="alert">{snapshot.error}</div>}
       {error && <div className="page-error" role="alert">{error}</div>}
       {notice && <div className="reward-obligation-banner" role="status">✓ {notice}</div>}
-      <section className="reward-obligation-banner" aria-label={t("rewardsUi.yourBalance")}>
-        <strong>{t('rewardsUi.yourPoints')}</strong>
+      <section className="reward-obligation-banner" aria-label={viewingSelf ? t("rewardsUi.yourBalance") : memberWords[3]}>
+        <strong>{viewingSelf ? t('rewardsUi.yourPoints') : memberWords[3]}</strong>
         <div className="reward-tags">
-          {balances.length ? balances.map((item) => (
+          {!snapshot ? <span role="status">{t('common.loading')}</span> : balances.length ? balances.map((item) => (
             <span key={item.pointTypeId}>{pointAmountLabel(item.balance, item.pointTypeId, item.code)}</span>
           )) : <span>{t('rewardsUi.balanceNotLoaded')}</span>}
           {reputation !== null && <span>{t('rewardsUi.reputation')}: {reputation}</span>}
+          {!viewingSelf && <span>{memberWords[1]}</span>}
         </div>
       </section>
 
-      {obligations.length > 0 && (
+      {visibleObligations.length > 0 && (
         <section className="reward-obligation-banner">
           <strong>{t('rewardsUi.outstanding')}</strong>
-          {obligations.map((obligation) => (
+          {visibleObligations.map((obligation) => (
             <div key={obligation.id} className="reward-obligation-row">
               <span>
                 {obligation.memberName}: {obligation.title}
@@ -670,7 +726,7 @@ function RewardsPageContent() {
           className={pageTab === 'requests' ? 'page-tab active' : 'page-tab'}
           onClick={() => setPageTab('requests')}
         >
-          {t('rewardsUi.requests', { count: requests.length })}
+          {t('rewardsUi.requests', { count: visibleRequests.length })}
         </button>
         <button type="button" className={pageTab === 'history' ? 'page-tab active' : 'page-tab'} onClick={() => setPageTab('history')}>
           {({uk:'Історія нагород',ru:'История наград',de:'Belohnungsverlauf',en:'Reward history'})[language]}
@@ -687,7 +743,8 @@ function RewardsPageContent() {
       </div>
 
       {pageTab === 'history' && <RewardPurchaseHistory
-        key={identity}
+        key={`${identity}:${targetMemberId}:${Boolean(canManage)}`}
+        selectedMemberId={targetMemberId}
         accountId={currentUser.accountId ?? currentUser.userId ?? currentUser.id}
         workspaceId={currentUser.workspaceId}
         memberId={currentUser.memberId}
@@ -698,6 +755,7 @@ function RewardsPageContent() {
 
       {pageTab === 'catalog' && (
         <>
+          {!viewingSelf && <p>{memberWords[2]}</p>}
           <section className="rewards-grid">
             {rewards.length === 0 ? (
               <div className="empty-state">
@@ -756,19 +814,19 @@ function RewardsPageContent() {
                       {t('rewardsUi.edit')}
                     </button>
                   )}
-                  {myRequestForReward(reward.id)?.status === 'READY_TO_PURCHASE' && (
+                  {viewingSelf && targetRequestForReward(reward.id)?.status === 'READY_TO_PURCHASE' && (
                     <button type="button" className="primary-button" disabled={pendingPurchases.includes(`reward:${reward.id}`)}
                       onClick={() => purchaseOnce(`reward:${reward.id}`, () => purchaseRewardRequest(
-                        getAccessToken(), currentUser.workspaceId, myRequestForReward(reward.id).id
+                        getAccessToken(), currentUser.workspaceId, targetRequestForReward(reward.id).id
                       ), reward.title)}>
                       {t('rewardsUi.receive')}
                     </button>
                   )}
-                  {myRequestForReward(reward.id) &&
-                    myRequestForReward(reward.id).status !== 'READY_TO_PURCHASE' && (
-                    <span className="reward-status">{requestStatusLabel(myRequestForReward(reward.id).status)}</span>
+                  {targetRequestForReward(reward.id) &&
+                    (!viewingSelf || targetRequestForReward(reward.id).status !== 'READY_TO_PURCHASE') && (
+                    <span className="reward-status">{requestStatusLabel(targetRequestForReward(reward.id).status)}</span>
                   )}
-                  {!myRequestForReward(reward.id) && reward.acquisitionMode !== 'REQUEST' && !reward.requiresApproval && (
+                  {viewingSelf && !targetRequestForReward(reward.id) && reward.acquisitionMode !== 'REQUEST' && !reward.requiresApproval && (
                     <button
                       type="button"
                       className="primary-button"
@@ -785,7 +843,7 @@ function RewardsPageContent() {
                     </button>
                   )}
 
-                  {!myRequestForReward(reward.id) && (reward.acquisitionMode !== 'DIRECT' || reward.requiresApproval) && (
+                  {viewingSelf && !targetRequestForReward(reward.id) && (reward.acquisitionMode !== 'DIRECT' || reward.requiresApproval) && (
                     <button
                       type="button"
                       className="secondary-button"
@@ -800,7 +858,7 @@ function RewardsPageContent() {
             ))}
           </section>
 
-          <section className="reward-request-box">
+          {viewingSelf && <section className="reward-request-box">
             <h2>{t('rewardsUi.customTitle')}</h2>
             <p>{t('rewardsUi.customExample')}</p>
             <form onSubmit={createCustomRequest} className="reward-request-form">
@@ -824,15 +882,15 @@ function RewardsPageContent() {
                 {t('rewardsUi.send')}
               </button>
             </form>
-          </section>
+          </section>}
         </>
       )}
 
       {pageTab === 'requests' && (
         <section className="reward-request-list">
-          {requests.length === 0 ? (
+          {visibleRequests.length === 0 ? (
             <div className="empty-state">{t('rewardsUi.requestsEmpty')}</div>
-          ) : requests.map((request) => (
+          ) : visibleRequests.map((request) => (
             <article className="reward-request-card" key={request.id}>
               <div className="reward-request-head">
                 <div>
@@ -1314,9 +1372,9 @@ function RewardsPageContent() {
 
           <section className="reward-admin-panel">
             <h2>{t('rewardsUi.recentPurchases')}</h2>
-            {purchases.length === 0 ? (
+            {visiblePurchases.length === 0 ? (
               <p>{t('rewardsUi.noneYet')}</p>
-            ) : purchases.slice(0, 10).map((purchase) => (
+            ) : visiblePurchases.slice(0, 10).map((purchase) => (
               <div className="reward-purchase-row" key={purchase.id}>
                 <strong>{purchase.rewardTitle}</strong>
                 <span>{purchase.memberName}</span>

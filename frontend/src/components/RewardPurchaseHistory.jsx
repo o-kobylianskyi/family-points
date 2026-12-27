@@ -35,9 +35,10 @@ const dateTime = (value, language) => {
   return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat(language, {dateStyle:'medium',timeStyle:'short'}).format(date)
 }
 
-export default function RewardPurchaseHistory({workspaceId, memberId, accountId, canManage, getAccessToken, language = 'en'}) {
+export default function RewardPurchaseHistory({workspaceId, memberId, accountId, canManage, selectedMemberId = null, getAccessToken, language = 'en'}) {
   const words = wording[language] || wording.en
-  const session = [accountId, workspaceId, memberId, canManage].join(':')
+  const fixedMember = canManage && selectedMemberId != null ? String(selectedMemberId) : null
+  const session = [accountId, workspaceId, memberId, canManage, fixedMember].join(':')
   const sessionRef = useRef(session)
   const requestId = useRef(0)
   const [filters, setFilters] = useState({memberId:'',status:'',from:'',to:''})
@@ -67,14 +68,14 @@ export default function RewardPurchaseHistory({workspaceId, memberId, accountId,
     sessionRef.current = session
     requestId.current += 1
     busy.current = false
-    if (!canManage) return
+    if (!canManage || fixedMember != null) return
     const observedSession = session
     getWorkspaceMembers(getAccessToken(), workspaceId)
       .then(data => {
         if (sessionRef.current === observedSession && Array.isArray(data)) setMembers(data)
       })
       .catch(() => { if (sessionRef.current === observedSession) setMembers([]) })
-  }, [session, canManage, getAccessToken, workspaceId])
+  }, [session, canManage, fixedMember, getAccessToken, workspaceId])
 
   useEffect(() => {
     identityRef.current = identityKey
@@ -85,7 +86,7 @@ export default function RewardPurchaseHistory({workspaceId, memberId, accountId,
     setError(''); setItems([]); setCursor(null); setHasMore(false); setLoading(true)
     busy.current = true
     const options = { limit:25 }
-    if (canManage && applied.memberId) options.memberId = applied.memberId
+    if (canManage && (fixedMember || applied.memberId)) options.memberId = fixedMember || applied.memberId
     if (applied.status) options.status = applied.status
     if (applied.from) options.from = applied.from + 'T00:00:00'
     if (applied.to) options.to = applied.to + 'T23:59:59'
@@ -97,28 +98,28 @@ export default function RewardPurchaseHistory({workspaceId, memberId, accountId,
     getRewardPurchaseHistory(getAccessToken(), workspaceId, options)
       .then(result => {
         if (id !== requestId.current || identityRef.current !== observedKey) return
-        verifyRewardHistoryMemberScope(validateRewardHistoryPage(result), {canManage, currentMemberId:memberId, selectedMemberId:applied.memberId})
+        verifyRewardHistoryMemberScope(validateRewardHistoryPage(result), {canManage, currentMemberId:memberId, selectedMemberId:fixedMember || applied.memberId})
         setItems(result.items); setCursor(result.nextCursor); setHasMore(result.hasMore)
       })
       .catch(failure => { if (id === requestId.current && identityRef.current === observedKey) setError(historyErrorMessage(failure, language)) })
       .finally(() => {
         if (id === requestId.current && identityRef.current === observedKey) { setLoading(false); busy.current = false }
       })
-  }, [identityKey, generation, canManage, applied.memberId, applied.status, applied.from, applied.to, getAccessToken, workspaceId, memberId, language])
+  }, [identityKey, generation, canManage, applied.memberId, applied.status, applied.from, applied.to, fixedMember, getAccessToken, workspaceId, memberId, language])
 
   const loadMore = async () => {
     if (busy.current || !hasMore || !cursor) return
     busy.current = true; setLoading(true); setError('')
     const observedKey = identityKey, id = ++requestId.current
     const options = {limit:25,cursor}
-    if (canManage && applied.memberId) options.memberId = applied.memberId
+    if (canManage && (fixedMember || applied.memberId)) options.memberId = fixedMember || applied.memberId
     if (applied.status) options.status = applied.status
     if (applied.from) options.from = applied.from + 'T00:00:00'
     if (applied.to) options.to = applied.to + 'T23:59:59'
     try {
       const result = await getRewardPurchaseHistory(getAccessToken(), workspaceId, options)
       if (id !== requestId.current || identityRef.current !== observedKey) return
-      verifyRewardHistoryMemberScope(validateRewardHistoryPage(result), {canManage, currentMemberId:memberId, selectedMemberId:applied.memberId})
+      verifyRewardHistoryMemberScope(validateRewardHistoryPage(result), {canManage, currentMemberId:memberId, selectedMemberId:fixedMember || applied.memberId})
       setItems(current => appendRewardHistory(current, result.items))
       setCursor(result.nextCursor); setHasMore(result.hasMore)
     } catch (failure) {
@@ -145,7 +146,7 @@ export default function RewardPurchaseHistory({workspaceId, memberId, accountId,
     <h2>{words.heading}</h2>
     <p>{words.scope}</p>
     <form className="reward-history-filters" onSubmit={apply}>
-      {canManage && <label>{words.member}
+      {canManage && fixedMember == null && <label>{words.member}
         <select value={filters.memberId} onChange={event=>setFilters(previous=>({...previous,memberId:event.target.value}))}>
           <option value="">{words.all}</option>
           {members.map(member=><option key={member.id} value={member.id}>{member.name || member.displayName || member.id}</option>)}
