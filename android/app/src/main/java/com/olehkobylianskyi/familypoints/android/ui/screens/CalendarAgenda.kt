@@ -1,5 +1,6 @@
 package com.olehkobylianskyi.familypoints.android.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,7 +37,9 @@ data class AgendaEventUi(
     val endsAt: LocalTime? = null,
     val status: AgendaEventStatus = AgendaEventStatus.PLANNED,
     val subtitle: String? = null,
-    val participantLabels: List<String> = emptyList()
+    val participantLabels: List<String> = emptyList(),
+    val taskDefinitionId: Long? = null,
+    val slotKey: String? = null
 )
 
 private fun translated(language: AppLanguage, uk: String, de: String, en: String, ru: String) =
@@ -48,10 +51,17 @@ private fun translated(language: AppLanguage, uk: String, de: String, en: String
     }
 
 @Composable
-fun AgendaTimeline(language: AppLanguage, events: List<AgendaEventUi>, modifier: Modifier = Modifier) {
+fun AgendaTimeline(
+    language: AppLanguage,
+    events: List<AgendaEventUi>,
+    modifier: Modifier = Modifier,
+    onOpenTask: (AgendaEventUi) -> Unit = {}
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         events.sortedWith(compareBy<AgendaEventUi> { it.startsAt }.thenBy { it.identity }).forEach { event ->
-            FpCard(modifier = Modifier.fillMaxWidth()) {
+            FpCard(modifier = Modifier.fillMaxWidth().clickable(
+                enabled = event.type == AgendaEventType.TASK && event.taskDefinitionId != null
+            ) { onOpenTask(event) }) {
                 Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = when (event.type) {
