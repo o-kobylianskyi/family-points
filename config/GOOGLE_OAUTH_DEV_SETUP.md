@@ -61,7 +61,7 @@ cd android
 .\gradlew.bat :app:assembleDebug
 ```
 
-The native Google button appears **only when the Web Client ID is configured** and the backend is reachable online.
+The native Google button appears **only when the Web Client ID is configured** and the backend is reachable online. Native Credential Manager obtains an ID token and passes it to the same backend as Web. No offline password enrollment is granted merely by Google login.
 
 
 ### Debug APK aligned with release OAuth (Windows)
@@ -91,7 +91,6 @@ audience. The backend DEV Google login feature flag must also be enabled.
 Displaying the button validates build configuration, **not** successful Google
 identity verification.
 
- Native Credential Manager obtains an ID token and passes it to the same backend as Web. No offline password enrollment is granted merely by Google login.
 
 ## 5. Acceptance test
 
