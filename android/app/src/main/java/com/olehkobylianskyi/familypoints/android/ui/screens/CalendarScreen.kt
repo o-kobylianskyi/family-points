@@ -81,6 +81,7 @@ fun CalendarScreen(
     currentUser: CurrentUserResponse? = null,
     initialDate: String? = null,
     onOpenTask: (Long, String, String) -> Unit = { _, _, _ -> },
+    onCreateTaskAt: (String, String) -> Unit = { _, _ -> },
     onUnauthorized: () -> Unit = {}
 ) {
     var selectedDate by remember(currentUser?.workspaceId, initialDate) {
@@ -186,6 +187,9 @@ fun CalendarScreen(
             onOpenTask(definitionId, event.day.toString(), event.slotKey ?: "default")
         }
     }
+    val canCreateTasks = currentUser != null &&
+        currentUser.memberType != "CHILD" &&
+        (currentUser.permissions.contains("CREATE_TASKS") || currentUser.permissions.contains("ADMIN_OVERRIDE"))
     val locale = localeFor(language)
     val dateFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
     val firstDay = visualDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -366,11 +370,14 @@ fun CalendarScreen(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(calText(language, "Розклад дня", "Tagesübersicht", "Daily agenda", "Расписание дня"),
                         style = MaterialTheme.typography.titleMedium)
-                    if (timed.isNotEmpty()) AgendaTimeline(language, timed, onOpenTask = openTask)
-                    else if (effectiveLoaded) Text(calText(language,
-                        "Немає подій з визначеним часом", "Keine Termine mit Uhrzeit",
-                        "No timed events", "Нет событий с указанным временем"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (effectiveLoaded) CalendarHourTimeline(
+                        language = language,
+                        date = visualDate,
+                        events = timed,
+                        canCreateTasks = canCreateTasks,
+                        onOpenTask = openTask,
+                        onCreateTaskAt = onCreateTaskAt
+                    )
                     else Text(calText(language,
                         "Події ще не завантажуються: очікується серверний календар завдань і часових вікон винагород. Порожній екран не означає, що завдань немає.",
                         "Termine werden noch nicht geladen: Die Server-API für Aufgaben und Belohnungszeiträume steht noch aus. Dies ist keine bestätigte leere Agenda.",
