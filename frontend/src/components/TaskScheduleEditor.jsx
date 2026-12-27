@@ -70,8 +70,7 @@ export default function TaskScheduleEditor({ definitionId, onChanged }) {
       await refresh()
     } catch (e) { setError(e.message) } finally { setPending(false) }
   }
-  const add = (event) => {
-    event.preventDefault()
+  const add = () => {
     const key = newKey.trim() || suggestedKey(slots)
     if (!/^[a-zA-Z0-9_-]{1,40}$/.test(key) || key === 'default') {
       setError(t('scheduleUi.keyInvalid'))
@@ -115,7 +114,7 @@ export default function TaskScheduleEditor({ definitionId, onChanged }) {
           </div>
         ))}
       </div>
-      <form noValidate onSubmit={add} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: '0.5rem', marginTop: '1rem' }}>
+      <div className="task-schedule-editor-add" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: '0.5rem', marginTop: '1rem' }}>
         <label>{t('scheduleUi.slotKey')}
           <input value={newKey} placeholder={suggestedKey(slots)} disabled={pending}
             onChange={e => setNewKey(e.target.value)} maxLength={40} />
@@ -123,8 +122,8 @@ export default function TaskScheduleEditor({ definitionId, onChanged }) {
         <label>{t('scheduleUi.time')}
           <input type="text" inputMode="numeric" placeholder={t("scheduleUi.timePlaceholder")} lang="uk" aria-label={t("scheduleUi.newTime")} value={newTime} disabled={pending} onChange={e => setNewTime(e.target.value)} onBlur={() => { const time = parseTime(newTime); if (time) setNewTime(time) }} />
         </label>
-        <button className="task-action-button primary" disabled={pending} type="submit">{t('scheduleUi.add')}</button>
-      </form>
+        <button className="task-action-button primary" disabled={pending} type="button" onClick={add}>{t('scheduleUi.add')}</button>
+      </div>
     </div>
   )
 }
