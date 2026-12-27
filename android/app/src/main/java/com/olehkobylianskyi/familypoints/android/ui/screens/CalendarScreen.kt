@@ -79,6 +79,7 @@ fun CalendarScreen(
     events: List<AgendaEventUi> = emptyList(),
     projectionLoaded: Boolean = false,
     currentUser: CurrentUserResponse? = null,
+    onOpenTask: (Long, String, String) -> Unit = { _, _, _ -> },
     onUnauthorized: () -> Unit = {}
 ) {
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
@@ -177,6 +178,11 @@ fun CalendarScreen(
     val hasProjection = effectiveLoaded
     val timed = selectedEvents.filter { it.startsAt != null }
     val untimed = selectedEvents.filter { it.startsAt == null }
+    val openTask: (AgendaEventUi) -> Unit = { event ->
+        event.taskDefinitionId?.let { definitionId ->
+            onOpenTask(definitionId, event.day.toString(), event.slotKey ?: "default")
+        }
+    }
     val locale = localeFor(language)
     val dateFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
     val firstDay = visualDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -357,7 +363,7 @@ fun CalendarScreen(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(calText(language, "Розклад дня", "Tagesübersicht", "Daily agenda", "Расписание дня"),
                         style = MaterialTheme.typography.titleMedium)
-                    if (timed.isNotEmpty()) AgendaTimeline(language, timed)
+                    if (timed.isNotEmpty()) AgendaTimeline(language, timed, onOpenTask = openTask)
                     else if (effectiveLoaded) Text(calText(language,
                         "Немає подій з визначеним часом", "Keine Termine mit Uhrzeit",
                         "No timed events", "Нет событий с указанным временем"),
@@ -375,7 +381,7 @@ fun CalendarScreen(
             Text(calText(language, "Завдання без часу", "Aufgaben ohne Uhrzeit",
                 "Tasks without a time", "Задачи без времени"),
                 style = MaterialTheme.typography.titleMedium)
-            if (untimed.isNotEmpty()) AgendaTimeline(language, untimed)
+            if (untimed.isNotEmpty()) AgendaTimeline(language, untimed, onOpenTask = openTask)
             else Text(if (effectiveLoaded) calText(language, "Немає завдань без часу", "Keine Aufgaben ohne Uhrzeit", "No untimed tasks", "Нет задач без времени")
                 else calText(language, "Дані поки недоступні", "Daten noch nicht verfügbar",
                 "Data not available yet", "Данные пока недоступны"),
@@ -414,5 +420,12 @@ private fun CalendarEventDto.toAgendaEvent(): AgendaEventUi? {
     } else null
     val state = runCatching { AgendaEventStatus.valueOf(status.orEmpty()) }
         .getOrDefault(if (scheduleOpenNow) AgendaEventStatus.OPEN else AgendaEventStatus.PLANNED)
-    return AgendaEventUi(key, day, type, title, start, end, state)
+    val taskSlotKey = if (type == AgendaEventType.TASK && taskDefinitionId != null) {
+        val prefix = "$taskDefinitionId:$date:"
+        key.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)?.takeIf { it.isNotBlank() } ?: "default"
+    } else null
+    return AgendaEventUi(
+        identity = key, day = day, type = type, title = title, startsAt = start, endsAt = end, status = state,
+        taskDefinitionId = taskDefinitionId, slotKey = taskSlotKey
+    )
 }
