@@ -150,3 +150,11 @@ User only suggested that TASKS could also be grouped. Explore separate hierarchi
 - Full GitHub CI run [43934619348](https://github.com/o-kobylianskyi/family-points/actions/runs/43934619348) **PASS** at `3c0cf01416cfca2b4f9b71b9af1c40822db8b302` (Backend, Android, Web, Compose all SUCCESS). Independent Android P0 run [43893026715](https://github.com/o-kobylianskyi/family-points/actions/runs/43893026715) **98/98 JVM, critical 3/3 PASS** at `09da72316257c4ce17a34caf57f8a7864605582f`.
 - GitHub connector's SHA workflow lookup is **PR-only**; empty results miss `push` workflows. Read saved run ID/jobs, logs/artifacts before claiming CI unverified. Last-green SHA is NOT automatically current-HEAD green.
 - Architect requested to acknowledge tested Android P0 is green; latest Designer Android V49 source remains exact-SHA QA/CI pending. Keep new Android work paused, prioritize Web V49 E2E and Backend BKL-002. No BETA approval.
+
+
+## 2026-12-27 — Multi-sphere product direction parked after interim BETA
+- User described future Family/Home and Work contexts, a compact Shopping interface, adult household-task/day-plan views, configurable modules, and in-app context switching.
+- Recorded as BKL-010 in `docs/coordination/POST_INTERIM_BETA_BACKLOG.md`; no implementation or API/schema decision is authorized by this record.
+- Initial proposal: Family/Home and Work are independently permissioned contexts; Shopping and adult household tasks are focused views inside Home unless separate ownership/access is required. Distinguish admin module access from each user's personal navigation visibility. Keep all records, notifications, and offline operations context-scoped.
+- Before implementing #68/#69 after the interim BETA, revisit their scope and contracts against BKL-010. No XTR/IMP implementation packet yet; first establish the context model and permission matrix.
+- Source: current GitHub `main` was verified at `612d24bdd62a5ed694e027cb15e06bddd34ce012` before this documentation commit. No tests run; documentation-only change.
