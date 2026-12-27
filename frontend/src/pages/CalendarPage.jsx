@@ -147,6 +147,49 @@ export default function CalendarPage(){
   const toggleGap=key=>setExpandedGaps(current=>current.includes(key)?current.filter(item=>item!==key):[...current,key])
   const toggleAllGaps=()=>setExpandedGaps(allGapsExpanded?[]:gapKeys)
   const hourLabel=hour=>String(hour).padStart(2,'0')+':00'
+  const createTaskForHour=async hour=>{
+    setTaskCreateBusy(true)
+    setTaskCreateError('')
+    try{
+      const token=getAccessToken()
+      const [members,definitions]=await Promise.all([
+        getWorkspaceMembers(token,workspaceId),
+        getTaskDefinitions(token,workspaceId),
+      ])
+      setTaskCreateMembers(Array.isArray(members)?members:[])
+      setTaskDefinitions(Array.isArray(definitions)?definitions:[])
+      setActionMenuHour(null)
+      setTaskCreateTarget({date:focus,dueTime:hourLabel(hour)})
+    }catch(error){
+      setTaskCreateError(error.message||t.eventNotReady)
+    }finally{
+      setTaskCreateBusy(false)
+    }
+  }
+  const renderHourRow=(hour,hourlyEvents=[],collapseGapKey=null)=>{
+    const selected=selectedHour===hour
+    const actionOpen=actionMenuHour===hour
+    return <div
+      className={'fp-cal-hour'+(selected?' is-selected':'')}
+      key={(collapseGapKey?'gap-'+collapseGapKey+'-hour-':'hour-')+hour}
+      onClick={event=>{if(event.target.closest?.('a,button'))return;setSelectedHour(hour);setActionMenuHour(null)}}
+    >
+      <div className="fp-cal-hour-label">
+        {collapseGapKey&&<button type="button" className="fp-cal-hour-toggle" aria-label={t.collapseGap+': '+hourLabel(hour)} aria-expanded="true" onClick={()=>toggleGap(collapseGapKey)}>−</button>}
+        <button type="button" className="fp-cal-hour-select" aria-pressed={selected} onClick={()=>{setSelectedHour(hour);setActionMenuHour(null)}}>{hourLabel(hour)}</button>
+      </div>
+      <div className="fp-cal-hour-content">
+        <div className="fp-cal-hour-events">{hourlyEvents.map((event,index)=><EventCard key={event.key||index} event={event} t={t}/>)}</div>
+        {canCreateTasks&&selected&&<button type="button" className="fp-cal-add-hour" aria-label={t.addAtHour+' '+hourLabel(hour)} aria-expanded={actionOpen} onClick={event=>{event.stopPropagation();setTaskCreateError('');setActionMenuHour(current=>current===hour?null:hour)}}>＋</button>}
+        {canCreateTasks&&actionOpen&&<div className="fp-cal-hour-actions" onClick={event=>event.stopPropagation()}>
+          <button type="button" disabled={taskCreateBusy} onClick={()=>void createTaskForHour(hour)}>{taskCreateBusy?t.loading:t.addTask}</button>
+          <button type="button" disabled title={t.eventNotReady}>{t.addEvent}</button>
+          <small>{t.eventNotReady}</small>
+          {taskCreateError&&<span role="alert">{taskCreateError}</span>}
+        </div>}
+      </div>
+    </div>
+  }
   return <main className="fp-calendar">
     <header className="fp-cal-heading"><div><h1>{t.title}</h1><p>{t.notStart}</p></div>
       <button className="secondary-button" type="button" onClick={()=>setShowSettings(s=>!s)} aria-expanded={showSettings}>{t.settings}</button>
