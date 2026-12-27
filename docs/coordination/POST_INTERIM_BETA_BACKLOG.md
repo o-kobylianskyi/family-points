@@ -18,7 +18,7 @@
 | BKL-008 | Time-limited rewards run an authoritative countdown upon actual receipt/use start, display remaining time and signal at expiry to child/parent across Android/Web | BKL-003 adult fulfillment; RewardPurchase/RewardRequest lifecycle and V36 reward availability windows (distinct from consumption timer) | AFTER_INTERIM_BETA |
 
 | BKL-009 | Android installed-app reward: select a permitted device app as the reward, mirror its display name/icon, save stable app identifier and launch it directly when the authorized reward-use session begins | BKL-003 delivery, BKL-008 timer, later Device Owner/app access controls | AFTER_INTERIM_BETA |
-
+| BKL-010 | Switchable Family/Home, Work and other spheres with sphere-scoped data, configurable modules and focused views | Proposed multi-sphere model below; compatibility checkpoint for #68/#69 | AFTER_INTERIM_BETA |
 ### BKL-009 — Installed Android app as a reward
 - Parent/authorized member selects an installed Android application (game, video player, etc.) from an on-device picker; Android obtains its human-readable app label, icon and package identifier. Show chosen app icon/title in Android, synchronize safe metadata and a vetted icon asset to Backend for consistent Web/other-device display; icon bytes must not be treated as trusted HTML/SVG. App name/icon may change on updates and are cacheable previews, not identity.
 - Persist the stable **Android package name** as the application reference (plus optional device scope, source app label/icon snapshots); don't store an ephemeral launcher intent/shortcut URI as the primary reference. At reward use time, Android resolves an available launch intent for that package locally and provides a one-tap **Start reward / Launch app** action. Web displays the attached app but cannot directly start an Android app. If the app is missing, disabled, unlaunchable, or only installed on another device, show clear unavailable/install instructions instead of silently substituting another package.
@@ -26,6 +26,35 @@
 - Android package visibility on Android 11+ must use appropriately scoped queries or a user-selected app picker; avoid requesting indiscriminate installed-app access without need. The app icon, installed list and device association are sensitive device metadata, shared only under proper family permissions and explicit selection.
 - **Limitation:** app launching is possible in ordinary Android mode, but simply starting an app does not give FamilyPoints the right to forcibly close/lock it when time expires. Time end notification uses BKL-008; automated enforcement requires an independently designed Device Owner / permitted device-policy mode. Android background-launch restrictions mean launch should occur from a foreground user action.
 - Acceptance: different phones with different installed apps, offline/online, package removed or renamed, Android version queries, profile/device switch, Web thumbnail, icon fallback, launch intents, repeat-tap idempotency, purchase ledger unchanged, and timer 5/2/1-minute sound policy. 
+
+### BKL-010 — Switchable product spheres and configurable modules
+
+**Status: AFTER_INTERIM_BETA.** This is a future platform direction; it does not change the current interim-BETA priority.
+
+#### Initial model to validate
+- A signed-in account may have access to several independent spheres/contexts, for example Family/Home and Work. Show a context picker after sign-in when the account has more than one context; with a single context, open it directly. Keep a quick switcher available inside the app.
+- A sphere is a data and permission boundary backed by a workspace/context membership. Family/Home and Work data do not mix: tasks, lists, members, permissions, notifications and offline caches remain scoped to their context.
+- A focused interface such as Shopping is initially a **view/mode inside the Family/Home sphere**, not a separate data realm. It opens the selected shopping list and offers the small set of actions needed while shopping, with an easy return to the full family interface. Adult household tasks and day plans can be a family-visible task scope/view. Treat either as a separate sphere only when ownership or access must be independently managed.
+- Context switch changes the server-selected workspace scope; it must not copy, link or expose records across contexts implicitly. Cross-context reuse, if desired later, is an explicit copy/share workflow with permission review.
+- Keep two settings distinct:
+  1. **Access/configuration:** an owner or administrator controls which modules are available to each member/role in a sphere (for example, children do not get receipts, price analytics, or work tasks).
+  2. **Personal presentation:** each user can hide, reorder or pin modules they do not want in their own navigation. Hiding a module does not grant or revoke server permissions.
+- Remember each user's preferred last context and module layout, but always enforce current membership and server-side authorization when opening or switching. Context labels and notifications must clearly indicate where an action belongs.
+
+#### Decisions required before implementation
+- Whether “sphere” is an existing Workspace with a typed purpose or a new context abstraction; how a person joins multiple families/workspaces and an employer workspace.
+- Default module sets by sphere, administrator vs personal controls, and how child/guest permissions affect available modules.
+- Whether Adult Home Tasks are only a filtered family task scope or a separately permissioned module; which existing task data is visible to children.
+- Whether Shopping stays a focus mode or can be created as a standalone personal sphere; whether a shopping appointment is a calendar event in the same Home context.
+- Context switching with unsaved edits, deep links, push notifications, Android offline queue/cache partitioning, stale dataEpoch and revoked membership.
+- How future #68/#69 product/list/calendar work stays context-scoped and avoids assuming every user has one family workspace. Revisit their data contracts before implementation; this backlog entry does not authorize changing their current accepted scope.
+
+#### Acceptance for a future architecture package
+- Publish a domain model and permission matrix for Account, Workspace/Context, Membership, ModuleConfiguration and personal navigation preferences.
+- Show a context picker and quick switch for a test account with Family/Home and Work contexts; demonstrate that unauthorized contexts are not listed or accessible by direct URL/API.
+- Verify child vs adult module availability, separately from personal hide/reorder settings.
+- Verify data isolation for tasks, shopping lists, calendar entries, notifications, and Android offline operations across two contexts.
+- Define migration and compatibility behavior for current single-family accounts before making schema or API changes.
 
 ### Currency regression and forms acceptance
 - User reports that previously present GOLD/SILVER/COPPER are missing and only POINTS remains. This is a *potential regression of preexisting configuration*, not evidence that currencies were intentionally removed. Confirm whether the three point types are missing in database/API for this workspace, disabled, or hidden by Web/Android UI; compare fresh workspace vs existing and role/permission effects. **Do not insert duplicates or mutate existing balances.**
