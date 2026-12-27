@@ -55,3 +55,5 @@ Review `AGENTS.md`, project state, impact register, architecture decisions, Andr
 - Android supports localized labels for UK/DE/EN/RU. The wheel has 24 hour values and 60 minute values, snap-centered selection, and tap-to-center.
 - Source commits: `5c7cf036cdd93ae7b4bf960bcbae3be5c5186692`, `6dcf22d98e00013b6c7595c59d92e63740a074b2`, `353bbfe0b7e4e4c2f6e5a65946a7411c4f5e2c00`, `8958340955144540e83c7b03e18e63d8667e05c2`. Journal update commit: `6c68eaeeecc4da865bb5ffcae11be97076cbcd04`.
 - No API/backend/database changes. No tests, Gradle build, CI, emulator or device verification was run. Pull current `main`, sync and build in Android Studio, then verify wheel snapping, no-time clear, and calendar-prefilled time.
+
+- Follow-up: screenshot review exposed missing commas after the four localized `dueTimeHint` named arguments; fixed in `CreateTaskStrings.kt`, source commit `7c7d3ebcdfbf1166479210ef5726513df529b456`. No local Gradle build run; sync `main` and rebuild to verify.
