@@ -17,25 +17,29 @@ fun WorkspaceSwitcher(
 ) {
     var expanded by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var choices by remember { mutableStateOf<List<AccountWorkspaceChoice>>(emptyList()) }
+    var choices by remember(activeWorkspaceId) { mutableStateOf<List<AccountWorkspaceChoice>?>(null) }
     var error by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    Box(modifier = modifier) {
+    LaunchedEffect(activeWorkspaceId) {
+        choices = try { loadWorkspaces() } catch (_: Exception) { emptyList() }
+    }
+
+    if (choices.orEmpty().size > 1) Box(modifier = modifier) {
         Button(enabled = !busy, onClick = {
             scope.launch {
                 busy = true
                 error = false
                 try {
                     choices = loadWorkspaces()
-                    expanded = choices.size > 1
+                    expanded = choices.orEmpty().size > 1
                 } catch (_: Exception) { error = true }
                 finally { busy = false }
             }
         }) { Text(if (busy) "..." else "Сім'я ▾") }
 
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            choices.forEach { choice ->
+            choices.orEmpty().forEach { choice ->
                 DropdownMenuItem(
                     text = { Text((if (choice.workspaceId == activeWorkspaceId) "✓ " else "") + choice.workspaceName) },
                     enabled = !busy && choice.workspaceId != activeWorkspaceId,
