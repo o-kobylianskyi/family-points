@@ -61,7 +61,37 @@ cd android
 .\gradlew.bat :app:assembleDebug
 ```
 
-The native Google button appears **only when the Web Client ID is configured** and the backend is reachable online. Native Credential Manager obtains an ID token and passes it to the same backend as Web. No offline password enrollment is granted merely by Google login.
+The native Google button appears **only when the Web Client ID is configured** and the backend is reachable online.
+
+
+### Debug APK aligned with release OAuth (Windows)
+
+The signed release build already reads the public Web OAuth client ID from the
+gitignored `scripts/android/release-config.local.json`. To compile a **test/debug**
+APK with **the same Google sign-in button**, use:
+
+```powershell
+.\scripts\android\build-debug-apk.ps1
+```
+
+The script takes `googleWebClientId` from that local release config (or from
+`FP_ANDROID_GOOGLE_WEB_CLIENT_ID` / explicit `-GoogleWebClientId`). It
+**fails** on a missing/malformed client ID instead of silently publishing a
+debug APK with no Google button. It only compiles
+`android/app/build/outputs/apk/debug/app-debug.apk` and **does not**
+install, sign as release, upload, publish or change the device/backend.
+For Android Studio's ordinary Debug button, define the same
+`FP_ANDROID_GOOGLE_WEB_CLIENT_ID` environment variable or the local
+`familyPointsGoogleWebClientId` Gradle property.
+
+**Important:** The Android debug signing SHA-1 can differ from release SHA-1.
+Register the debug certificate under a separate Android OAuth client in Google
+Cloud; both Android clients can use the *same* Web OAuth Client ID as token
+audience. The backend DEV Google login feature flag must also be enabled.
+Displaying the button validates build configuration, **not** successful Google
+identity verification.
+
+ Native Credential Manager obtains an ID token and passes it to the same backend as Web. No offline password enrollment is granted merely by Google login.
 
 ## 5. Acceptance test
 
