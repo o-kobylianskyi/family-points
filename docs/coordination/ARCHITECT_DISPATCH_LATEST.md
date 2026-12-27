@@ -1,3 +1,31 @@
+## CURRENT OVERRIDE — 2026-12-27 / task interval calendar coordination
+
+This override is the active cross-track assignment and supersedes older “CURRENT” stream statuses below where they conflict. Earlier release safety constraints in Issue #15 remain active.
+
+**Latest reviewed main before this dispatcher update:** `b3319644edc2783ee5a55fc5de9025a75ae0e251`. PR #75 is a Draft, branch `feat/task-time-range-calendar-20261227`, head `4f766abb75ff57ddf4757016da7d8ab11d614cd5`, 25 changed files. At review, exact-head PR CI #52155832549 was IN_PROGRESS (Backend/Maven and Android/Gradle running; Web build and Compose config completed successfully). No merge readiness claim until final job steps and logs are checked.
+
+### Accepted task model
+- Every task has a scheduled interval: start time and end time.
+- “Complete by” is a separate optional deadline and appears under the existing mandatory-task checkbox; it is not the task's scheduled interval.
+- Task schedule-slot editing stays inside the task edit dialog. The main branch already hides the standalone slot list from task details.
+- Task creation from the calendar can prefill date and interval. Persistent calendar events are a separate Backend/API feature in #63/#68/#69; do not make a local-only event or show a disabled Add Event action as if it works.
+- Gap expansion and task creation are separate controls. Empty gaps use the accepted left-side plus; the task-create action appears on an hour.
+
+### Work order
+1. **Backend — #72, then #59, then #75.** The owner manually confirmed group-task creation on DEV. #72 exact CI #52127650539 still has 10 historical migration-count expectation failures. Fix those expectations and run full Backend CI; then merge #72 if green. Rebase #59 on the resulting main, resolve its competing V53/V54 migration names to the next sequence and run the complete exact-SHA PG17/all-component gate required by #15. PR #75 adds V56 and cannot merge until V53–V55 are present, ordered and tested. Keep the release hold on #59 until the independent gate passes.
+2. **Web — PR #75.** Keep the interval/deadline semantics above. Replace native `input type=time` for start/end with the requested scrollable hour/minute picker, add targeted interval/migration/calendar tests, and remove the disabled event action from this current package. Report exact head and test evidence. Keep schedule slots within task edit.
+3. **Android — XTR-20261227-P-01.** Start/continue the Android track with `++`; consume the accepted Backend interval DTO, show task intervals, open task details on tap with date/occurrence context, and prefill task creation from the selected calendar hour. Add the matching hour/minute scroll picker. Do not fork by default; use main-first integration after the API contract is available. Event creation remains with #63/#68/#69.
+4. **QA — after #75 is ready.** Independently verify the exact candidate SHA, executed (not skipped) Backend/Web/Android/Compose steps, interval boundaries and invalid ranges, legacy task/deadline preservation through V56, overlap rendering, task link/date context, and role-scoped mutations. Report CI and manual DEV separately.
+5. **Architecture/Release.** Architecture coordinates dependencies and records contract evidence here, in #15 and IMP-0006. Release keeps BETA HOLD and separately decides any release; no deployment or release action is authorized by this dispatch.
+
+### Cross-track record
+- Android handoff: [XTR-20261227-P-01](requests/XTR-20261227-P-01.md).
+- Current contract impact: [IMP-0006](IMPACT_REGISTER.md), update dated 2026-12-27.
+- Do not create a branch per routine phase. If an actual conflict requires one temporary PR, keep one short-lived integration PR targeting main.
+- No repeated owner approval is required for this already requested model. Return to the owner only for an incompatible scope change, destructive/production action, or a new external service/cost.
+
+---
+
 # FamilyPoints — CURRENT ARCHITECT DISPATCH (read FIRST on every `++`)
 
 ## CURRENT OVERRIDE — 2026-11-20 / QA FINAL MAIN-DERIVED PR45 ACCEPTANCE ACTIVE
