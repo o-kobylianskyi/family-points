@@ -85,6 +85,13 @@ const TASK_ECONOMY_PRESETS = {
 const POINT_AMOUNT_OPTIONS = [0, 5, 10, 20, 40, 60, 80, 100]
 const REPUTATION_AMOUNT_OPTIONS = [0, 1, 2, 3, 4, 5, 10]
 
+const TIME_PICKER_LABELS = {
+  uk: { choose: 'Оберіть час', hours: 'Години', minutes: 'Хвилини', clear: 'Без часу', done: 'Готово', dialog: 'Вибір часу', hint: 'Оберіть годину та хвилину дедлайну.' },
+  de: { choose: 'Zeit auswählen', hours: 'Stunden', minutes: 'Minuten', clear: 'Keine Zeit', done: 'Fertig', dialog: 'Zeitauswahl', hint: 'Stunde und Minute der Frist auswählen.' },
+  en: { choose: 'Choose time', hours: 'Hours', minutes: 'Minutes', clear: 'No time', done: 'Done', dialog: 'Time picker', hint: 'Choose the deadline hour and minute.' },
+  ru: { choose: 'Выберите время', hours: 'Часы', minutes: 'Минуты', clear: 'Без времени', done: 'Готово', dialog: 'Выбор времени', hint: 'Выберите час и минуту дедлайна.' },
+}
+
 function detectEconomyPreset(task) {
   if (!task) return 'SIMPLE'
 
@@ -197,8 +204,40 @@ function CreateTaskModalContent({
   const [recurrenceDayOfMonth, setRecurrenceDayOfMonth] =
     useState(String(initialTask?.recurrenceDayOfMonth ?? 1))
   const [dueTime, setDueTime] = useState(initialTask?.dueTime?.slice?.(0, 5) ?? '')
+  const [timePickerOpen, setTimePickerOpen] = useState(false)
+  const [pickerHour, setPickerHour] = useState('18')
+  const [pickerMinute, setPickerMinute] = useState('00')
+  const selectedHourRef = useRef(null)
+  const selectedMinuteRef = useRef(null)
+  const timePickerUi = TIME_PICKER_LABELS[i18n.language.split('-')[0]] || TIME_PICKER_LABELS.en
+
+  const openDueTimePicker = () => {
+    const normalized = normalizeTime(dueTime)
+    setPickerHour(normalized ? normalized.slice(0, 2) : '18')
+    setPickerMinute(normalized ? normalized.slice(3, 5) : '00')
+    setTimePickerOpen(true)
+  }
+  const confirmDueTime = () => {
+    setDueTime(pickerHour + ':' + pickerMinute)
+    setTimePickerOpen(false)
+  }
   const [dailyTimes, setDailyTimes] = useState(['09:00', '15:00'])
   const [useDailySlots, setUseDailySlots] = useState(false)
+
+  useEffect(() => {
+    if (!timePickerOpen) return
+    selectedHourRef.current?.scrollIntoView?.({ block: 'center' })
+    selectedMinuteRef.current?.scrollIntoView?.({ block: 'center' })
+  }, [timePickerOpen, pickerHour, pickerMinute])
+
+  useEffect(() => {
+    if (!timePickerOpen) return
+    const closeOnOutsidePointer = (event) => {
+      if (!event.target.closest?.('.task-time-picker')) setTimePickerOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer)
+  }, [timePickerOpen])
 
   const [pointTypes, setPointTypes] = useState([])
 
@@ -275,11 +314,12 @@ function CreateTaskModalContent({
     const handleEscape = (event) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       event.preventDefault()
-      onClose()
+      if (timePickerOpen) setTimePickerOpen(false)
+      else onClose()
     }
     window.addEventListener('keydown', handleEscape)
     return () => window.removeEventListener('keydown', handleEscape)
-  }, [onClose, loading])
+  }, [onClose, loading, timePickerOpen])
 
   const [loadingPointTypes, setLoadingPointTypes] =
     useState(true)
@@ -487,14 +527,6 @@ function CreateTaskModalContent({
         </div>
       </div>
     )
-  }
-
-  const handleDueTimeBlur = () => {
-    const normalized = normalizeTime(dueTime)
-
-    if (normalized !== null) {
-      setDueTime(normalized)
-    }
   }
 
   const handleSubmit = async (event) => {
@@ -800,17 +832,17 @@ function CreateTaskModalContent({
           </label>
 
           {!editing && (
-            <section className="task-value-section">
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <section className="task-value-section task-multi-slots-section">
+              <label className="form-checkbox task-multi-slots-toggle">
                 <input type="checkbox" checked={useDailySlots} onChange={e => setUseDailySlots(e.target.checked)} />
-                {t('multiTime.multiple')}
+                <span>{t('multiTime.multiple')}</span>
               </label>
               {useDailySlots && (
-                <div style={{ display: 'grid', gap: '0.5rem', marginTop: '0.75rem' }}>
+                <div className="task-multi-slots-options">
                   <p>{t('multiTime.description')}</p>
                   {dailyTimes.map((time, index) => (
-                    <div key={index} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                      <label>{t('multiTime.occurrence', { count: index + 1 })}
+                    <div key={index} className="task-multi-slots-row">
+                      <label className="form-field">{t('multiTime.occurrence', { count: index + 1 })}
                         <input type="time" value={time} required onChange={e => setDailyTimes(items => items.map((value, i) => i === index ? e.target.value : value))} />
                       </label>
                       <button type="button" className="secondary-button" disabled={dailyTimes.length <= 2}
@@ -897,23 +929,53 @@ function CreateTaskModalContent({
             </label>
           )}
 
-          <label className="form-field">
+          <label className="form-field task-due-time-field">
             <span>{t('tasks.create.dueTime')}</span>
-
-            <input
-              type="text"
-              inputMode="numeric"
-              placeholder={t('tasks.create.dueTimePlaceholder')}
-              value={dueTime}
-              onChange={(event) =>
-                setDueTime(event.target.value)
-              }
-              onBlur={handleDueTimeBlur}
-            />
-
-            <small>
-              {t('tasks.create.dueTimeHint')}
-            </small>
+            <div className="task-time-picker">
+              <button
+                type="button"
+                className="task-time-trigger"
+                aria-label={timePickerUi.choose + ': ' + (dueTime || timePickerUi.clear)}
+                aria-haspopup="dialog"
+                aria-expanded={timePickerOpen}
+                aria-controls="task-due-time-picker"
+                onClick={openDueTimePicker}
+              >
+                <span>{dueTime || timePickerUi.choose}</span>
+                <span className="task-time-trigger-icon" aria-hidden="true">◷</span>
+              </button>
+              {timePickerOpen && (
+                <div className="task-time-popover" id="task-due-time-picker" role="dialog" aria-label={timePickerUi.dialog}>
+                  <div className="task-time-scroll-columns">
+                    <div className="task-time-scroll-field">
+                      <strong>{timePickerUi.hours}</strong>
+                      <div className="task-time-scroll" role="group" aria-label={timePickerUi.hours}>
+                        {Array.from({ length: 24 }, (_, hour) => {
+                          const value = String(hour).padStart(2, '0')
+                          const selected = pickerHour === value
+                          return <button key={value} type="button" ref={selected ? selectedHourRef : null} aria-pressed={selected} className={selected ? 'selected' : ''} onClick={() => setPickerHour(value)}>{value}</button>
+                        })}
+                      </div>
+                    </div>
+                    <div className="task-time-scroll-field">
+                      <strong>{timePickerUi.minutes}</strong>
+                      <div className="task-time-scroll" role="group" aria-label={timePickerUi.minutes}>
+                        {Array.from({ length: 60 }, (_, minute) => {
+                          const value = String(minute).padStart(2, '0')
+                          const selected = pickerMinute === value
+                          return <button key={value} type="button" ref={selected ? selectedMinuteRef : null} aria-pressed={selected} className={selected ? 'selected' : ''} onClick={() => setPickerMinute(value)}>{value}</button>
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                  <small className="task-time-hint">{timePickerUi.hint}</small>
+                  <div className="task-time-picker-actions">
+                    <button type="button" className="secondary-button" onClick={() => { setDueTime(''); setTimePickerOpen(false) }}>{timePickerUi.clear}</button>
+                    <button type="button" className="primary-button" onClick={confirmDueTime}>{timePickerUi.done}</button>
+                  </div>
+                </div>
+              )}
+            </div>
           </label>
 
           <label className="form-checkbox">
