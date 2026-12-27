@@ -1,5 +1,6 @@
 package com.olehkobylianskyi.familypoints.android.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,7 @@ fun DashboardScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     onLogout: () -> Unit,
     onNavigate: (DashboardDestination) -> Unit,
+    onOpenTask: (Long, String, String) -> Unit,
     onUnauthorized: () -> Unit
 ) {
     val text = dashboardStrings(language)
@@ -298,7 +300,15 @@ fun DashboardScreen(
                 if (active.isNotEmpty()) {
                     items(active.take(5), key = { it.id }) { task ->
                         Card(
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onOpenTask(
+                                        task.taskDefinitionId,
+                                        task.scheduledDate,
+                                        task.slotKey
+                                    )
+                                }
                         ) {
                             Row(
                                 modifier = Modifier
