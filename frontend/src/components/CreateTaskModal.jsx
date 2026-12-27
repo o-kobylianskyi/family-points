@@ -86,10 +86,10 @@ const POINT_AMOUNT_OPTIONS = [0, 5, 10, 20, 40, 60, 80, 100]
 const REPUTATION_AMOUNT_OPTIONS = [0, 1, 2, 3, 4, 5, 10]
 
 const TIME_PICKER_LABELS = {
-  uk: { choose: 'Оберіть час', hours: 'Години', minutes: 'Хвилини', clear: 'Без часу', done: 'Готово', dialog: 'Вибір часу', hint: 'Оберіть годину та хвилину дедлайну.' },
-  de: { choose: 'Zeit auswählen', hours: 'Stunden', minutes: 'Minuten', clear: 'Keine Zeit', done: 'Fertig', dialog: 'Zeitauswahl', hint: 'Stunde und Minute der Frist auswählen.' },
-  en: { choose: 'Choose time', hours: 'Hours', minutes: 'Minutes', clear: 'No time', done: 'Done', dialog: 'Time picker', hint: 'Choose the deadline hour and minute.' },
-  ru: { choose: 'Выберите время', hours: 'Часы', minutes: 'Минуты', clear: 'Без времени', done: 'Готово', dialog: 'Выбор времени', hint: 'Выберите час и минуту дедлайна.' },
+  uk: { choose: 'Оберіть час', none: 'не вибрано', hours: 'Години', minutes: 'Хвилини', clear: 'Без часу', done: 'Готово', dialog: 'Вибір часу', hint: 'Оберіть годину та хвилину дедлайну.' },
+  de: { choose: 'Zeit auswählen', none: 'nicht ausgewählt', hours: 'Stunden', minutes: 'Minuten', clear: 'Keine Zeit', done: 'Fertig', dialog: 'Zeitauswahl', hint: 'Stunde und Minute der Frist auswählen.' },
+  en: { choose: 'Choose time', none: 'not selected', hours: 'Hours', minutes: 'Minutes', clear: 'No time', done: 'Done', dialog: 'Time picker', hint: 'Choose the deadline hour and minute.' },
+  ru: { choose: 'Выберите время', none: 'не выбрано', hours: 'Часы', minutes: 'Минуты', clear: 'Без времени', done: 'Готово', dialog: 'Выбор времени', hint: 'Выберите час и минуту дедлайна.' },
 }
 
 function detectEconomyPreset(task) {
@@ -929,13 +929,13 @@ function CreateTaskModalContent({
             </label>
           )}
 
-          <label className="form-field task-due-time-field">
+          <div className="form-field task-due-time-field">
             <span>{t('tasks.create.dueTime')}</span>
             <div className="task-time-picker">
               <button
                 type="button"
                 className="task-time-trigger"
-                aria-label={timePickerUi.choose + ': ' + (dueTime || timePickerUi.clear)}
+                aria-label={timePickerUi.choose + ': ' + (dueTime || timePickerUi.none)}
                 aria-haspopup="dialog"
                 aria-expanded={timePickerOpen}
                 aria-controls="task-due-time-picker"
@@ -976,7 +976,7 @@ function CreateTaskModalContent({
                 </div>
               )}
             </div>
-          </label>
+          </div>
 
           <label className="form-checkbox">
             <input
