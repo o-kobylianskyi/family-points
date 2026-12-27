@@ -22,7 +22,10 @@ android {
         versionName = providers.gradleProperty("familyPointsVersionName").orElse("1.0").get()
         // Public Web OAuth client ID (audience validated by Spring GoogleTokenVerifier).
         // Set via -PfamilyPointsGoogleWebClientId=... or a local gradle.properties.
+        // Both release and local debug builds can use the same public Web OAuth
+        // client ID. Gradle -P overrides the environment; neither is a secret.
         val googleWebClientId = providers.gradleProperty("familyPointsGoogleWebClientId")
+            .orElse(providers.environmentVariable("FP_ANDROID_GOOGLE_WEB_CLIENT_ID"))
             .orElse("").get().trim()
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
 
