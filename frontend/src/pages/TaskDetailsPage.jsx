@@ -313,7 +313,7 @@ function TaskDetailsPage() {
             <button className="task-action-button primary" type="button" disabled={processing}
               onClick={() => setEditOpen(true)}>{t('taskDetailsUi.edit')}</button>
             {task.active && (!instance || ['PENDING', 'IN_PROGRESS'].includes(instance.status)) &&
-              selectedDate <= localToday() && (
+              selectedDate <= today && (
               <button className="task-action-button" type="button" disabled={processing}
                 onClick={confirmScheduledCompletion}>{t('taskDetailsUi.markComplete')} · {selectedDate} · {selectedSlotKey}</button>
             )}
