@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.olehkobylianskyi.familypoints.android.data.CurrentUserResponse
 import com.olehkobylianskyi.familypoints.android.data.TaskDetailsData
+import com.olehkobylianskyi.familypoints.android.data.TaskDefinitionResponse
+import com.olehkobylianskyi.familypoints.android.data.TaskParticipantResponse
 import com.olehkobylianskyi.familypoints.android.data.TaskDetailsRepository
 import com.olehkobylianskyi.familypoints.android.data.WorkspaceMemberResponse
 import com.olehkobylianskyi.familypoints.android.i18n.AppLanguage
@@ -53,6 +55,7 @@ fun TaskDetailsScreen(
     onBack: () -> Unit,
     onOpenTask: (Long, String) -> Unit,
     onCreateSubtask: (Long) -> Unit,
+    onEditTask: (TaskDefinitionResponse, List<TaskParticipantResponse>) -> Unit,
     onRequestReward: (Long) -> Unit,
     onUnauthorized: () -> Unit
 ) {
@@ -634,6 +637,15 @@ fun TaskDetailsScreen(
                             text.management,
                             style = MaterialTheme.typography.titleLarge
                         )
+                        OutlinedButton(
+                            onClick = { onEditTask(task, details.participants) },
+                            enabled = !processing,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp)
+                        ) {
+                            Text(text.edit)
+                        }
                         OutlinedButton(
                             onClick = {
                                 scope.launch {
