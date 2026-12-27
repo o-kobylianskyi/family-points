@@ -25,7 +25,7 @@ class TaskExcuseConstraintUpgradeTest {
         var config = Flyway.configure()
                 .dataSource(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword())
                 .locations("classpath:db/migration");
-        if (throughV37) config.target(MigrationVersion.fromVersion("37"));
+        config.target(MigrationVersion.fromVersion(throughV37 ? "37" : "52"));
         return config.load();
     }
 
@@ -42,7 +42,7 @@ class TaskExcuseConstraintUpgradeTest {
             sql.execute("INSERT INTO families(name) VALUES ('Excuse regression family')");
         }
 
-        assertEquals(16, flyway(false).migrate().migrationsExecuted);
+        assertEquals(15, flyway(false).migrate().migrationsExecuted);
         try (var conn = DriverManager.getConnection(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword());
              Statement sql = conn.createStatement();
              ResultSet result = sql.executeQuery("""

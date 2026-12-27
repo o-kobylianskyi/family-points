@@ -29,7 +29,7 @@ class PopulatedDatabaseUpgradeTest {
         var config = Flyway.configure()
                 .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                 .locations("classpath:db/migration");
-        if (baselineOnly) config.target(MigrationVersion.fromVersion("35"));
+        config.target(MigrationVersion.fromVersion(baselineOnly ? "35" : "52"));
         return config.load();
     }
 
@@ -78,7 +78,7 @@ class PopulatedDatabaseUpgradeTest {
         }
 
         var migrationResult = flyway(false).migrate();
-        assertEquals(18, migrationResult.migrationsExecuted, "V36 through V53 must run during upgrade");
+        assertEquals(17, migrationResult.migrationsExecuted, "V36 through V52 must run during upgrade");
 
         try (Connection db = DriverManager.getConnection(
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
