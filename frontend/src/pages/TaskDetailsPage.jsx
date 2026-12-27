@@ -328,9 +328,8 @@ function TaskDetailsPage() {
             </button>
           </div>
         </div>
+        <TaskScheduleEditor definitionId={task.id} onChanged={load} />
       </section>}
-
-      {canManage && <TaskScheduleEditor definitionId={task.id} onChanged={load} />}
 
       <section className="task-details-card">
         <h2>{t('taskDetailsUi.history')}</h2>
