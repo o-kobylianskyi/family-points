@@ -964,3 +964,9 @@ Read `docs/coordination/ARCHITECTURE_CHAT_HANDOFF_20261027.md` and `docs/coordin
 - Android source commits: `f9a8554a01df16c2289786c46675d8476baa96d6` (`CalendarHourTimeline`), `96ecab27fed8cde82071c60c5a11ff1955ce09d0` (CalendarScreen integration/permission), `b3beba9eace09cd80ac66bfe69caeb9bca40b784` (create-form initial date/time), `a2f3deb2c74c66ec70336855eab110938da8bb53` (MainActivity route/return).
 - No Backend API or database contract changed. Reviewed newer main commit `6826aa3e0862de8fc56bfcf584567df4d91a670a`, which changes the default task deadline projection; the Android event uses the DTO's supplied schedule time.
 - No tests/build run and no CI/runtime evidence collected. Next: pull `main`, sync/build Android, confirm selected-row highlight and top-aligned plus; create a task and confirm date/time are prefilled and the created task appears in the calendar; confirm Event is disabled and task card opens details.
+
+
+## 2026-12-27 — Match Web deadline time picker in Android (source only)
+- Replaced the free-text deadline input with a localized dialog containing centered, snapping 24-hour and 60-minute wheels, following the Web task form. Existing calendar-prefilled time is selected on open; unset time starts at 18:00; “No time” clears it and Done stores HH:mm.
+- Source commits: `5c7cf036cdd93ae7b4bf960bcbae3be5c5186692` (wheel dialog), `6dcf22d98e00013b6c7595c59d92e63740a074b2` (UK/DE/EN/RU labels), `353bbfe0b7e4e4c2f6e5a65946a7411c4f5e2c00` (form integration), `8958340955144540e83c7b03e18e63d8667e05c2` (tap recenters selected value).
+- No backend/API or database changes. No tests, Gradle build, emulator/device verification, or CI run; compilation and visual behavior remain unverified. Pull `main` and build/try the picker in Android Studio.
