@@ -8,6 +8,7 @@ import { getMyReputation, getMyReputationHistory } from '../api/reputationApi'
 import { getMemberBalance } from '../api/pointsApi'
 import { getMemberTasks, getOpenTasks } from '../api/taskApi'
 import { getMediaManifest, fetchAuthorizedMediaObjectUrl } from '../api/mediaApi'
+import { getUnfinishedTasks } from '../utils/taskFilters'
 
 function localToday() {
   const d = new Date()
@@ -88,7 +89,7 @@ function DashboardPageContent() {
 
   if (loading) return <div className="page-loading">{t('common.loading')}</div>
   if (error) return <div className="page-error">{error}</div>
-  const active = data.tasks.filter(task => !['COMPLETED', 'EXCUSED'].includes(task.status))
+  const active = getUnfinishedTasks(data.tasks)
   const history = data.history.slice(0, 5)
 
   return <div className="fp-dashboard">
