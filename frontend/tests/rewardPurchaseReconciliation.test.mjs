@@ -259,3 +259,40 @@ test('old v2 intent without dataEpoch stays visible and held without epoch or re
   assert.equal(receiptCalls, 0)
   assert.equal(keys.get(intent.scope), original)
 })
+
+test('unavailable dataEpoch before receipt GET holds and preserves the pending intent', async () => {
+  const before = setup()
+  let epochCalls = 0
+  let receiptCalls = 0
+  const result = await inspectPendingRewardPurchase(input(async () => {
+    receiptCalls++
+    return { status: 200, body: validBody }
+  }, async () => {
+    epochCalls++
+    throw new Error('HTTP_503')
+  }))
+  assert.equal(result.status, 'DATA_EPOCH_UNAVAILABLE_HOLD')
+  assert.equal(result.receipt, null)
+  assert.equal(epochCalls, 1)
+  assert.equal(receiptCalls, 0)
+  assert.equal(keys.get(intent.scope), before)
+})
+
+test('unavailable dataEpoch after receipt GET holds and preserves the pending intent', async () => {
+  const before = setup()
+  let epochCalls = 0
+  let receiptCalls = 0
+  const result = await inspectPendingRewardPurchase(input(async () => {
+    receiptCalls++
+    return { status: 200, body: validBody }
+  }, async () => {
+    epochCalls++
+    if (epochCalls === 1) return 7
+    throw new Error('HTTP_503')
+  }))
+  assert.equal(result.status, 'DATA_EPOCH_UNAVAILABLE_HOLD')
+  assert.equal(result.receipt, null)
+  assert.equal(epochCalls, 2)
+  assert.equal(receiptCalls, 1)
+  assert.equal(keys.get(intent.scope), before)
+})
