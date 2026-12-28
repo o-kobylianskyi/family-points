@@ -681,4 +681,102 @@ class FamilyPointsApplicationTests {
     void contextLoads() {
         // Spring starts, Flyway migrates V1..V29, and Hibernate validates the schema.
     }
+
+    @Test
+    void internalErrorRedispatchPreservesOriginalStatusWithoutBearer() throws Exception {
+        for (int originalStatus : java.util.List.of(404, 500, 503)) {
+            mockMvc.perform(get("/error")
+                            .accept(org.springframework.http.MediaType.APPLICATION_JSON)
+                            .with(request -> {
+                                request.setDispatcherType(jakarta.servlet.DispatcherType.ERROR);
+                                request.setAttribute(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE, originalStatus);
+                                request.setAttribute(jakarta.servlet.RequestDispatcher.ERROR_REQUEST_URI, "/synthetic-error");
+                                return request;
+                            }))
+                    .andExpect(status().is(originalStatus))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                            .jsonPath("$.status").value(originalStatus));
+        }
+    }
+
+    @Test
+    void directErrorRequestStillRequiresAuthentication() throws Exception {
+        mockMvc.perform(get("/error").accept(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.code").value("AUTH_REQUIRED"));
+    }
+
+    @Test
+    @Transactional
+    void rewardHistoryHandlesNullableTimestampFiltersAndCursorOnPostgres() throws Exception {
+        Workspace workspace = new Workspace("Reward history nullable timestamp regression");
+        entityManager.persist(workspace);
+        WorkspaceRole role = new WorkspaceRole(workspace, "PARENT", "History manager", false);
+        role.addPermission(WorkspacePermission.MANAGE_REWARDS);
+        entityManager.persist(role);
+        WorkspaceMember member = new WorkspaceMember("History manager",
+                WorkspaceMemberType.PARENT, role, workspace);
+        entityManager.persist(member);
+        UserAccount account = new UserAccount("history-null-timestamps-test", "unused", member);
+        entityManager.persist(account);
+        entityManager.persist(new AccountWorkspaceMembership(account, member));
+        entityManager.flush();
+
+        String authorization = "Bearer " + jwtService.generateWorkspaceAccessToken(
+                User.withUsername(account.getUsername()).password("unused")
+                        .authorities("USER").build(), workspace.getId());
+        String route = "/workspaces/" + workspace.getId() + "/rewards/history";
+        // Exact failing DEV request: manager without member/status/date/cursor filters.
+        mockMvc.perform(get(route).param("limit", "25").header("Authorization", authorization))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.items").isEmpty())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.hasMore").value(false));
+
+        PointType points = new PointType(workspace, "POINTS", "Points", 0);
+        entityManager.persist(points);
+        RewardDefinition reward = new RewardDefinition(workspace, "History fixture", null,
+                points, 1, null, false, RewardAcquisitionMode.DIRECT, RewardKind.STANDARD, null);
+        entityManager.persist(reward);
+        entityManager.persist(new RewardPurchase(reward, member, RewardPurchaseStatus.READY));
+        entityManager.persist(new RewardPurchase(reward, member, RewardPurchaseStatus.REDEEMED));
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(get(route).param("limit", "25").header("Authorization", authorization))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.items.length()").value(2));
+        String from = java.time.LocalDateTime.now().minusDays(1).toString();
+        String to = java.time.LocalDateTime.now().plusDays(1).toString();
+        mockMvc.perform(get(route).param("from", from).param("to", to).param("status", "READY")
+                        .param("memberId", member.getId().toString()).header("Authorization", authorization))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.items.length()").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.items[0].status").value("READY"));
+        String firstPage = mockMvc.perform(get(route).param("limit", "1")
+                        .header("Authorization", authorization))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.items.length()").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.hasMore").value(true))
+                .andReturn().getResponse().getContentAsString();
+        String cursor = com.jayway.jsonpath.JsonPath.read(firstPage, "$.nextCursor");
+        Number firstId = com.jayway.jsonpath.JsonPath.read(firstPage, "$.items[0].id");
+        String secondPage = mockMvc.perform(get(route).param("limit", "1").param("cursor", cursor)
+                        .header("Authorization", authorization))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.items.length()").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.hasMore").value(false))
+                .andReturn().getResponse().getContentAsString();
+        Number secondId = com.jayway.jsonpath.JsonPath.read(secondPage, "$.items[0].id");
+        assertNotEquals(firstId.longValue(), secondId.longValue());
+    }
 }

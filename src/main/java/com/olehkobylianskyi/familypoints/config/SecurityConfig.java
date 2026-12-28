@@ -83,6 +83,8 @@ public class SecurityConfig {
                 )
 
                 .authorizeHttpRequests(auth -> auth
+                        // Container error redispatch must preserve the original HTTP failure.
+                        .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         .requestMatchers("/auth/login", "/auth/register-family", "/auth/register-account", "/auth/google", "/auth/google/register", "/auth/email/**", "/auth/member-invitations/check", "/auth/member-invitations/accept", "/auth/member-invitations/accept-google", "/auth/username-availability", "/api/client-health").permitAll()
                         .anyRequest().authenticated()
                 )
@@ -152,6 +154,8 @@ public class SecurityConfig {
                         "Accept"
                 )
         );
+
+        configuration.setExposedHeaders(List.of("X-Request-Id"));
 
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
