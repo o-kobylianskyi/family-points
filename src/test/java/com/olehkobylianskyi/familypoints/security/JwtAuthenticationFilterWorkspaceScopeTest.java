@@ -53,7 +53,7 @@ class JwtAuthenticationFilterWorkspaceScopeTest {
         var details = mock(UserDetailsService.class);
         when(details.loadUserByUsername("tester")).thenReturn(user);
         var request = mock(HttpServletRequest.class);
-        var response = mock(HttpServletResponse.class);
+        var response = new org.springframework.mock.web.MockHttpServletResponse();
         var chain = mock(FilterChain.class);
         when(request.getHeader("Authorization")).thenReturn("Bearer "
                 + jwt.generateWorkspaceAccessToken(user, 27L));
@@ -61,7 +61,9 @@ class JwtAuthenticationFilterWorkspaceScopeTest {
         new JwtAuthenticationFilter(jwt, details).doFilter(request, response, chain);
 
         assertNull(SecurityContextHolder.getContext().getAuthentication());
-        verify(chain).doFilter(request, response);
+        assertEquals(503, response.getStatus());
+        assertTrue(response.getContentAsString().contains("\"code\":\"AUTH_SERVICE_UNAVAILABLE\""));
+        verifyNoInteractions(chain);
     }
     @Test
     void selectedWorkspaceUsesItsOwnPermissions() throws Exception {
