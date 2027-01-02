@@ -5,13 +5,24 @@ async function handleResponse(response, fallbackMessage) {
     let message = response.status === 409
       ? 'Нагороду вже отримано. Зачекайте перед повторним отриманням.'
       : fallbackMessage
+    let errorBody = null
     try {
-      const error = await response.json()
-      if (error.message) message = error.message
+      errorBody = await response.json()
+      if (typeof errorBody?.message === 'string') message = errorBody.message
     } catch {
       // Backend did not return JSON.
     }
-    throw new Error(message)
+    const apiError = new Error(message)
+    apiError.status = response.status
+    try {
+      // A safe machine-readable error code is provided by newer backends.
+      apiError.code = errorBody?.code || null
+      apiError.requestId = errorBody?.requestId || response.headers.get('X-Request-Id') || null
+    } catch {
+      apiError.code = null
+      apiError.requestId = response.headers.get('X-Request-Id') || null
+    }
+    throw apiError
   }
   return response.status === 204 ? null : response.json()
 }
